@@ -525,6 +525,64 @@
         color: #ffffff;
       }
 
+      /* ===== Região (feriados locais) ===== */
+      .geo-actions {
+        display: grid;
+        gap: 0.6rem;
+        margin-top: 0.9rem;
+      }
+
+      .geo-yes,
+      .geo-no {
+        border-radius: 12px;
+        min-height: 52px;
+        font-family: inherit;
+        font-size: 1rem;
+        font-weight: 700;
+        cursor: pointer;
+      }
+
+      .geo-yes {
+        background: var(--verde-800);
+        color: #ffffff;
+        border: none;
+      }
+
+      .geo-yes:hover {
+        background: var(--verde-900);
+      }
+
+      .geo-no {
+        background: #ffffff;
+        color: var(--verde-800);
+        border: 1.5px solid var(--borda);
+      }
+
+      .geo-no:hover {
+        background: var(--verde-claro);
+      }
+
+      .region-field label {
+        display: block;
+        font-size: 0.88rem;
+        font-weight: 700;
+        color: var(--tinta-suave);
+        margin-bottom: 0.25rem;
+      }
+
+      .capital-toggle {
+        width: 100%;
+        margin-top: 0.9rem;
+        min-height: 52px;
+      }
+
+      .local-note {
+        font-size: 0.95rem;
+        font-weight: 600;
+        color: #cfe6da;
+        margin: 0.6rem 0 0;
+      }
+
       /* ===== Tabela de datas ===== */
       .table-note {
         font-size: 0.95rem;
@@ -790,6 +848,7 @@
       "featureList": [
         "Calcula o 5º dia útil do mês",
         "Considera feriados nacionais",
+        "Inclui feriados estaduais e das capitais (opcional)",
         "Mostra feriados do mês selecionado",
         "Interface simples e intuitiva",
         "Lê a resposta em voz alta",
@@ -834,7 +893,7 @@
           "name": "A calculadora considera feriados?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Sim, nossa calculadora do 5º dia útil considera todos os feriados nacionais brasileiros, incluindo feriados móveis como Páscoa, Carnaval e Corpus Christi. Feriados estaduais e municipais não são considerados."
+            "text": "Sim, nossa calculadora do 5º dia útil considera todos os feriados nacionais brasileiros, incluindo feriados móveis como Páscoa, Carnaval e Corpus Christi. Você também pode incluir os feriados do seu estado e da capital, escolhendo o estado na calculadora."
           }
         },
         {
@@ -842,7 +901,7 @@
           "name": "A calculadora considera feriados estaduais e municipais?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Não. Apenas feriados nacionais entram no cálculo. Se a sua cidade ou estado tiver feriado local nos primeiros dias do mês, o 5º dia útil na sua região pode cair em outra data."
+            "text": "Sim, opcionalmente. Escolha seu estado na calculadora para incluir os feriados estaduais e, se você mora na capital, também os feriados da cidade. Feriados municipais de outras cidades não estão disponíveis — nesse caso, use os feriados do estado como aproximação."
           }
         },
         {
@@ -927,11 +986,22 @@
           <p class="weekday" id="resultWeekday">---</p>
           <p class="full-date" id="resultFullDate"></p>
           <p class="countdown hidden" id="countdown"></p>
+          <p class="local-note hidden" id="localNote"></p>
         </div>
         <button type="button" class="speak-btn" id="speakBtn">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5z" fill="currentColor" stroke="none" /><path d="M15.5 8.5a5 5 0 0 1 0 7" /><path d="M18.5 5.5a9 9 0 0 1 0 13" /></svg>
           <span id="speakLabel">Ouvir a resposta</span>
         </button>
+      </section>
+
+      <!-- Sugestão de feriados da região (aparece só quando detectada) -->
+      <section class="card hidden" id="geoSuggest" aria-label="Feriados da sua região">
+        <h2>Feriados da sua região</h2>
+        <p class="chips-help" id="geoSuggestText"></p>
+        <div class="geo-actions">
+          <button type="button" class="geo-yes" id="geoAccept">Sim, incluir no cálculo</button>
+          <button type="button" class="geo-no" id="geoDismiss">Agora não</button>
+        </div>
       </section>
 
       <!-- Navegação de mês -->
@@ -986,7 +1056,7 @@
       <section class="card" aria-label="Feriados do mês">
         <h2>Feriados neste mês</h2>
         <div class="holidays-list" id="holidaysList"></div>
-        <p class="table-note" style="margin: 0.8rem 0 0;">Somente feriados nacionais entram no cálculo. Feriados estaduais e municipais não são considerados.</p>
+        <p class="table-note" style="margin: 0.8rem 0 0;">Por padrão, somente feriados nacionais entram no cálculo. Para incluir os da sua região, escolha seu estado na seção "Feriados do seu estado e cidade", mais abaixo.</p>
       </section>
 
       <!-- Outro dia útil -->
@@ -1002,10 +1072,24 @@
         </fieldset>
       </section>
 
+      <!-- Feriados do estado e da capital -->
+      <section class="card" aria-label="Feriados do seu estado e cidade">
+        <h2>Feriados do seu estado e cidade</h2>
+        <p class="chips-help">Escolha seu estado para incluir os feriados estaduais no cálculo. Se você mora na capital, dá para incluir também os feriados da cidade.</p>
+        <div class="region-field">
+          <label for="ufSelect">Estado</label>
+          <select id="ufSelect">
+            <option value="">Só feriados nacionais</option>
+          </select>
+        </div>
+        <button type="button" class="chip capital-toggle hidden" id="capitalToggle" aria-pressed="false">Incluir feriados de <span id="capitalName"></span></button>
+        <p class="table-note" style="margin: 0.8rem 0 0;">Feriados municipais de cidades fora das capitais não estão disponíveis — nesse caso, o cálculo usa os feriados nacionais e os do estado.</p>
+      </section>
+
       <!-- Tabela anual de datas -->
       <section class="card" aria-labelledby="datesTitle">
         <h2 id="datesTitle">5º dia útil de cada mês em 2026</h2>
-        <p class="table-note">Todas as datas já descontam fins de semana e feriados nacionais (feriados estaduais e municipais não entram no cálculo):</p>
+        <p class="table-note">Todas as datas já descontam fins de semana e feriados nacionais (a tabela não inclui feriados estaduais ou municipais — para isso, use a calculadora acima):</p>
         <div class="table-wrap">
           <table class="dates-table">
             <thead>
@@ -1078,7 +1162,7 @@
           A calculadora considera todos os <strong>feriados nacionais brasileiros</strong>, incluindo: Confraternização Universal, Carnaval, Sexta-feira Santa, Tiradentes, Dia do Trabalho, Corpus Christi, Independência do Brasil, Nossa Senhora Aparecida, Finados, Proclamação da República, Dia da Consciência Negra e Natal. Feriados móveis como Páscoa, Carnaval e Corpus Christi são calculados automaticamente para cada ano.
         </p>
         <p>
-          <strong>Importante:</strong> feriados <strong>estaduais e municipais não são considerados</strong>. Se a sua cidade tem um feriado local nos primeiros dias do mês, o 5º dia útil na sua região pode ser diferente do mostrado aqui.
+          <strong>Feriados estaduais e das capitais</strong> também podem entrar no cálculo: escolha seu estado na calculadora e, se morar na capital, inclua os feriados da cidade. Feriados municipais de cidades fora das capitais <strong>não estão disponíveis</strong> — se a sua cidade tem um feriado local nos primeiros dias do mês, o 5º dia útil na sua região pode ser diferente do calculado.
         </p>
       </section>
 
@@ -1099,11 +1183,11 @@
         </details>
         <details>
           <summary>A calculadora considera feriados?</summary>
-          <p>Sim, nossa calculadora do 5º dia útil considera todos os feriados nacionais brasileiros, incluindo feriados móveis como Páscoa, Carnaval e Corpus Christi. Feriados estaduais e municipais não são considerados.</p>
+          <p>Sim, nossa calculadora do 5º dia útil considera todos os feriados nacionais brasileiros, incluindo feriados móveis como Páscoa, Carnaval e Corpus Christi. Você também pode incluir os feriados do seu estado e da capital, escolhendo o estado na calculadora.</p>
         </details>
         <details>
           <summary>A calculadora considera feriados estaduais e municipais?</summary>
-          <p>Não. Apenas feriados nacionais entram no cálculo. Se a sua cidade ou estado tiver feriado local nos primeiros dias do mês, o 5º dia útil na sua região pode cair em outra data.</p>
+          <p>Sim, opcionalmente. Escolha seu estado na calculadora para incluir os feriados estaduais e, se você mora na capital, também os feriados da cidade. Feriados municipais de outras cidades não estão disponíveis — nesse caso, use os feriados do estado como aproximação.</p>
         </details>
         <details>
           <summary>Qual é o 5º dia útil de janeiro de 2026?</summary>

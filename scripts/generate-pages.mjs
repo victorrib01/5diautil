@@ -127,7 +127,7 @@ function renderPage(page, index) {
     },
     {
       q: 'Feriados estaduais ou municipais mudam essa data?',
-      a: `O cálculo considera apenas feriados nacionais. Se a sua cidade ou estado tiver feriado local nos primeiros dias de ${monthLower} de ${year}, o 5º dia útil na sua região pode cair depois da data mostrada aqui.`,
+      a: `Esta página considera apenas feriados nacionais. Na calculadora da página inicial você pode incluir os feriados do seu estado e da capital para ver a data ajustada à sua região. Se a sua cidade tiver feriado local nos primeiros dias de ${monthLower} de ${year}, o 5º dia útil na sua região pode cair depois da data mostrada aqui.`,
     },
   ];
 
@@ -248,7 +248,7 @@ function renderPage(page, index) {
       <section class="card" aria-label="Feriados do mês">
         <h2>Feriados em ${monthLower} de ${year}</h2>
         ${holidaysHtml}
-        <p>Somente feriados nacionais entram no cálculo. Feriados estaduais e municipais não são considerados.</p>
+        <p>Somente feriados nacionais entram no cálculo desta página. Na <a href="/">calculadora</a> você pode incluir os feriados do seu estado e da capital.</p>
       </section>
 
       <section class="card faq" aria-labelledby="faqTitle">

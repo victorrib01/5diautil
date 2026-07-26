@@ -1,4 +1,5 @@
 import { calculateBusinessDay, months, ordinals } from './business-days.js';
+import { LOCAL_HOLIDAYS, UF_LIST, getLocalHolidays } from './local-holidays.js';
 
 const monthSelect = document.getElementById('monthSelect');
 const yearSelect = document.getElementById('yearSelect');
@@ -16,23 +17,53 @@ const speakBtn = document.getElementById('speakBtn');
 const speakLabel = document.getElementById('speakLabel');
 const calendarGrid = document.getElementById('calendarGrid');
 const holidaysList = document.getElementById('holidaysList');
-const chips = Array.from(document.querySelectorAll('.chip'));
+const chips = Array.from(document.querySelectorAll('.chip[data-target]'));
+const ufSelect = document.getElementById('ufSelect');
+const capitalToggle = document.getElementById('capitalToggle');
+const capitalNameEl = document.getElementById('capitalName');
+const localNote = document.getElementById('localNote');
+const geoSuggest = document.getElementById('geoSuggest');
+const geoSuggestText = document.getElementById('geoSuggestText');
+const geoAccept = document.getElementById('geoAccept');
+const geoDismiss = document.getElementById('geoDismiss');
 
 const today = new Date();
 const currentYear = today.getFullYear();
 const minYear = currentYear - 1;
 const maxYear = currentYear + 5;
 
+const STORAGE_KEYS = { uf: '5diautil_uf', capital: '5diautil_capital', geoDismissed: '5diautil_geo_dismissed' };
+
+function readStorage(key) {
+  try {
+    return window.localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function writeStorage(key, value) {
+  try {
+    window.localStorage.setItem(key, value);
+  } catch {
+    // sem storage disponível: segue sem persistir
+  }
+}
+
+const savedUf = readStorage(STORAGE_KEYS.uf);
 const state = {
   month: today.getMonth(),
   year: currentYear,
   target: 5,
+  uf: savedUf && LOCAL_HOLIDAYS[savedUf] ? savedUf : '',
+  capital: readStorage(STORAGE_KEYS.capital) === '1',
 };
 
 months.forEach((m, i) => monthSelect.add(new Option(m, i)));
 for (let i = minYear; i <= maxYear; i++) {
   yearSelect.add(new Option(i, i));
 }
+UF_LIST.forEach(({ uf, name }) => ufSelect.add(new Option(`${name} (${uf})`, uf)));
 
 function capitalize(text) {
   return text.charAt(0).toUpperCase() + text.slice(1);
@@ -94,7 +125,7 @@ function renderHolidays(holidaysInMonth) {
       const item = document.createElement('div');
       item.className = 'holiday-item';
       const name = document.createElement('span');
-      name.textContent = h.name;
+      name.textContent = h.scope ? `${h.name} (${h.scope})` : h.name;
       const date = document.createElement('span');
       date.className = 'holiday-date';
       date.textContent = `${String(h.d).padStart(2, '0')}/${String(h.m + 1).padStart(2, '0')}`;
@@ -115,8 +146,19 @@ function buildSpeech(payday, countdown) {
 
 let currentSpeech = '';
 
+function syncRegionUI() {
+  ufSelect.value = state.uf;
+  const entry = LOCAL_HOLIDAYS[state.uf];
+  const hasCapital = Boolean(entry?.capitalHolidays.length);
+  if (!hasCapital) state.capital = false;
+  capitalToggle.classList.toggle('hidden', !hasCapital);
+  if (entry) capitalNameEl.textContent = entry.capital;
+  capitalToggle.setAttribute('aria-pressed', String(hasCapital && state.capital));
+}
+
 function render() {
-  const result = calculateBusinessDay(state.year, state.month, state.target);
+  const extras = state.uf ? getLocalHolidays(state.uf, state.capital, state.year) : [];
+  const result = calculateBusinessDay(state.year, state.month, state.target, extras);
   const payday = result.date;
   const monthName = months[state.month];
 
@@ -148,6 +190,14 @@ function render() {
   const countdown = buildCountdown(payday);
   countdownEl.classList.toggle('hidden', !countdown);
   countdownEl.textContent = countdown ? countdown.text : '';
+
+  const regionEntry = LOCAL_HOLIDAYS[state.uf];
+  if (regionEntry) {
+    localNote.textContent = state.capital && regionEntry.capitalHolidays.length
+      ? `Incluindo feriados de ${regionEntry.name} e de ${regionEntry.capital}`
+      : `Incluindo feriados estaduais de ${regionEntry.name}`;
+  }
+  localNote.classList.toggle('hidden', !regionEntry);
 
   currentSpeech = buildSpeech(payday, countdown);
 
@@ -198,6 +248,68 @@ chips.forEach((chip) => {
   });
 });
 
+// ===== Feriados da região =====
+
+function hideGeoSuggest() {
+  geoSuggest.classList.add('hidden');
+}
+
+ufSelect.addEventListener('change', () => {
+  state.uf = LOCAL_HOLIDAYS[ufSelect.value] ? ufSelect.value : '';
+  state.capital = false;
+  writeStorage(STORAGE_KEYS.uf, state.uf);
+  writeStorage(STORAGE_KEYS.capital, '0');
+  hideGeoSuggest();
+  syncRegionUI();
+  render();
+});
+
+capitalToggle.addEventListener('click', () => {
+  state.capital = !state.capital;
+  writeStorage(STORAGE_KEYS.capital, state.capital ? '1' : '0');
+  syncRegionUI();
+  render();
+});
+
+function normalizeCity(text) {
+  return (text || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim();
+}
+
+// Sugere a região detectada pelo IP (via /api/geo), sem prompt de permissão.
+// Só aparece se nada foi configurado nem dispensado antes.
+function initGeoSuggest() {
+  if (state.uf || readStorage(STORAGE_KEYS.geoDismissed) === '1') return;
+  fetch('/api/geo')
+    .then((r) => (r.ok ? r.json() : null))
+    .then((geo) => {
+      if (geo?.country !== 'BR' || state.uf) return;
+      const uf = String(geo.region || '').toUpperCase();
+      const entry = LOCAL_HOLIDAYS[uf];
+      if (!entry) return;
+      const isCapital = Boolean(entry.capitalHolidays.length) && normalizeCity(geo.city) === normalizeCity(entry.capital);
+      geoSuggestText.textContent = isCapital
+        ? `Parece que você está em ${entry.capital} (${uf}). Quer incluir os feriados do estado e da cidade no cálculo do pagamento?`
+        : `Parece que você está no estado: ${entry.name}. Quer incluir os feriados estaduais no cálculo do pagamento?`;
+      geoAccept.addEventListener('click', () => {
+        state.uf = uf;
+        state.capital = isCapital;
+        writeStorage(STORAGE_KEYS.uf, uf);
+        writeStorage(STORAGE_KEYS.capital, isCapital ? '1' : '0');
+        hideGeoSuggest();
+        syncRegionUI();
+        render();
+      });
+      geoDismiss.addEventListener('click', () => {
+        writeStorage(STORAGE_KEYS.geoDismissed, '1');
+        hideGeoSuggest();
+      });
+      geoSuggest.classList.remove('hidden');
+    })
+    .catch(() => {
+      // sem /api/geo (dev/offline): segue sem sugestão
+    });
+}
+
 if ('speechSynthesis' in window) {
   speakBtn.addEventListener('click', () => {
     window.speechSynthesis.cancel();
@@ -218,4 +330,6 @@ if ('speechSynthesis' in window) {
   speakBtn.classList.add('hidden');
 }
 
+syncRegionUI();
 render();
+initGeoSuggest();

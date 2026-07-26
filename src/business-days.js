@@ -52,8 +52,19 @@ export function isBusinessDay(date, holidays) {
   return !isHoliday;
 }
 
-export function calculateBusinessDay(year, month, targetCount) {
-  const holidays = getHolidays(year);
+// Une feriados nacionais e extras (estaduais/municipais), sem duplicar datas —
+// o primeiro da lista vence, então o feriado nacional mantém o próprio nome.
+function mergeHolidays(holidays, extra) {
+  if (!extra || extra.length === 0) return holidays;
+  const merged = holidays.slice();
+  for (const h of extra) {
+    if (!merged.some((x) => x.d === h.d && x.m === h.m)) merged.push(h);
+  }
+  return merged;
+}
+
+export function calculateBusinessDay(year, month, targetCount, extraHolidays) {
+  const holidays = mergeHolidays(getHolidays(year), extraHolidays);
   let count = 0;
   let day = 1;
   let finalDate = null;
@@ -72,13 +83,15 @@ export function calculateBusinessDay(year, month, targetCount) {
 }
 
 // Lista os N primeiros dias úteis do mês (números dos dias).
-export function firstBusinessDays(year, month, howMany) {
-  const holidays = getHolidays(year);
+export function firstBusinessDays(year, month, howMany, extraHolidays) {
+  const holidays = mergeHolidays(getHolidays(year), extraHolidays);
   const days = [];
-  for (let day = 1; days.length < howMany; day++) {
+  let day = 1;
+  while (days.length < howMany) {
     const date = new Date(year, month, day);
     if (date.getMonth() !== month) break;
     if (isBusinessDay(date, holidays)) days.push(day);
+    day++;
   }
   return days;
 }
