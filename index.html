@@ -834,7 +834,15 @@
           "name": "A calculadora considera feriados?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Sim, nossa calculadora do 5º dia útil considera todos os feriados nacionais brasileiros, incluindo feriados móveis como Páscoa, Carnaval e Corpus Christi."
+            "text": "Sim, nossa calculadora do 5º dia útil considera todos os feriados nacionais brasileiros, incluindo feriados móveis como Páscoa, Carnaval e Corpus Christi. Feriados estaduais e municipais não são considerados."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "A calculadora considera feriados estaduais e municipais?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Não. Apenas feriados nacionais entram no cálculo. Se a sua cidade ou estado tiver feriado local nos primeiros dias do mês, o 5º dia útil na sua região pode cair em outra data."
           }
         },
         {
@@ -978,6 +986,7 @@
       <section class="card" aria-label="Feriados do mês">
         <h2>Feriados neste mês</h2>
         <div class="holidays-list" id="holidaysList"></div>
+        <p class="table-note" style="margin: 0.8rem 0 0;">Somente feriados nacionais entram no cálculo. Feriados estaduais e municipais não são considerados.</p>
       </section>
 
       <!-- Outro dia útil -->
@@ -996,7 +1005,7 @@
       <!-- Tabela anual de datas -->
       <section class="card" aria-labelledby="datesTitle">
         <h2 id="datesTitle">5º dia útil de cada mês em 2026</h2>
-        <p class="table-note">Todas as datas já descontam fins de semana e feriados nacionais:</p>
+        <p class="table-note">Todas as datas já descontam fins de semana e feriados nacionais (feriados estaduais e municipais não entram no cálculo):</p>
         <div class="table-wrap">
           <table class="dates-table">
             <thead>
@@ -1068,6 +1077,9 @@
         <p>
           A calculadora considera todos os <strong>feriados nacionais brasileiros</strong>, incluindo: Confraternização Universal, Carnaval, Sexta-feira Santa, Tiradentes, Dia do Trabalho, Corpus Christi, Independência do Brasil, Nossa Senhora Aparecida, Finados, Proclamação da República, Dia da Consciência Negra e Natal. Feriados móveis como Páscoa, Carnaval e Corpus Christi são calculados automaticamente para cada ano.
         </p>
+        <p>
+          <strong>Importante:</strong> feriados <strong>estaduais e municipais não são considerados</strong>. Se a sua cidade tem um feriado local nos primeiros dias do mês, o 5º dia útil na sua região pode ser diferente do mostrado aqui.
+        </p>
       </section>
 
       <!-- Perguntas frequentes -->
@@ -1087,7 +1099,11 @@
         </details>
         <details>
           <summary>A calculadora considera feriados?</summary>
-          <p>Sim, nossa calculadora do 5º dia útil considera todos os feriados nacionais brasileiros, incluindo feriados móveis como Páscoa, Carnaval e Corpus Christi.</p>
+          <p>Sim, nossa calculadora do 5º dia útil considera todos os feriados nacionais brasileiros, incluindo feriados móveis como Páscoa, Carnaval e Corpus Christi. Feriados estaduais e municipais não são considerados.</p>
+        </details>
+        <details>
+          <summary>A calculadora considera feriados estaduais e municipais?</summary>
+          <p>Não. Apenas feriados nacionais entram no cálculo. Se a sua cidade ou estado tiver feriado local nos primeiros dias do mês, o 5º dia útil na sua região pode cair em outra data.</p>
         </details>
         <details>
           <summary>Qual é o 5º dia útil de janeiro de 2026?</summary>

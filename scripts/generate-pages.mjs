@@ -125,6 +125,10 @@ function renderPage(page, index) {
         ? `Sim. Feriados nacionais em ${monthLower} de ${year}: ${holidayNames}.`
         : `Não. ${monthName} de ${year} não tem feriado nacional, então os dias úteis seguem apenas o calendário de segunda a sexta-feira.`,
     },
+    {
+      q: 'Feriados estaduais ou municipais mudam essa data?',
+      a: `O cálculo considera apenas feriados nacionais. Se a sua cidade ou estado tiver feriado local nos primeiros dias de ${monthLower} de ${year}, o 5º dia útil na sua região pode cair depois da data mostrada aqui.`,
+    },
   ];
 
   const faqSchema = {
@@ -147,7 +151,7 @@ function renderPage(page, index) {
   };
 
   const title = `5º Dia Útil de ${monthName} de ${year}: ${dd}/${mm} (${weekday})`;
-  const description = `O 5º dia útil de ${monthLower} de ${year} cai na ${weekday}, dia ${date.getDate()}. Veja também o 1º, 10º e 15º dia útil, os feriados do mês e quando o pagamento cai.`;
+  const description = `O 5º dia útil de ${monthLower} de ${year} cai na ${weekday}, dia ${date.getDate()}. Veja também o 1º, 10º e 15º dia útil, os feriados nacionais do mês e quando o pagamento cai.`;
 
   const holidaysHtml = holidays.length
     ? holidays.map((h) => `<div class="holiday-item"><span>${h.name}</span><span class="holiday-date">${pad2(h.d)}/${pad2(h.m + 1)}</span></div>`).join('\n          ')
@@ -210,7 +214,7 @@ function renderPage(page, index) {
       </header>
       <h1 class="page-title">5º dia útil de ${monthLower} de ${year}</h1>
 
-      <p class="intro">Data já calculada descontando fins de semana e todos os <strong>feriados nacionais</strong>. É a referência mais comum para o <strong>dia do pagamento</strong>.</p>
+      <p class="intro">Data já calculada descontando fins de semana e todos os <strong>feriados nacionais</strong> (feriados estaduais e municipais não entram no cálculo). É a referência mais comum para o <strong>dia do pagamento</strong>.</p>
 
       <section class="answer-card" aria-label="Resultado">
         <p class="answer-label">O 5º dia útil de ${monthLower} de ${year} é:</p>
@@ -223,7 +227,7 @@ function renderPage(page, index) {
 
       <section class="card" aria-label="Contagem dos dias úteis">
         <h2>Como chegamos nessa data</h2>
-        <p>Os cinco primeiros dias úteis de ${monthLower} de ${year} são os dias <strong>${listPt(firstFive)}</strong>. Contam-se apenas os dias de segunda a sexta-feira que não são feriado nacional.${pushNote}</p>
+        <p>Os cinco primeiros dias úteis de ${monthLower} de ${year} são os dias <strong>${listPt(firstFive)}</strong>. Contam-se apenas os dias de segunda a sexta-feira que não são feriado nacional — feriados estaduais e municipais não são considerados.${pushNote}</p>
         <p>Pela <strong>CLT (artigo 459, §1º)</strong>, o salário do mês trabalhado deve ser pago até o 5º dia útil do mês seguinte — por isso tantas empresas pagam exatamente nesta data.</p>
       </section>
 
@@ -244,6 +248,7 @@ function renderPage(page, index) {
       <section class="card" aria-label="Feriados do mês">
         <h2>Feriados em ${monthLower} de ${year}</h2>
         ${holidaysHtml}
+        <p>Somente feriados nacionais entram no cálculo. Feriados estaduais e municipais não são considerados.</p>
       </section>
 
       <section class="card faq" aria-labelledby="faqTitle">
