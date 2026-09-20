@@ -108,13 +108,41 @@ spam — consegue ler seu e-mail pessoal com um `dig`. Isso anula o motivo de te
 criado o contato@. Só use se quiser resolver hoje sem criar conta, e considere
 migrar para o ImprovMX depois.
 
-## Alternativa se um dia migrar o DNS: Cloudflare Email Routing
+## Por que não a Cloudflare (por enquanto)
 
-Você já tem conta na Cloudflare por causa do Turnstile, e o Email Routing é
-gratuito e mantém o destino privado. Só que ele exige mover os **nameservers**
-do domínio do Registro.br para a Cloudflare — ou seja, mover todo o DNS de um
-site cujo valor inteiro é o posicionamento no Google. Não compensa o risco
-agora; fica anotado caso o DNS mude de casa por outro motivo.
+O Email Routing é gratuito, mantém o destino privado e você já tem conta por
+causa do Turnstile. O problema são dois requisitos combinados.
+
+**1. Exige DNS na Cloudflare.** O Email Routing só funciona com o domínio usando
+os nameservers da Cloudflare. O modo parcial (CNAME, preservando o DNS externo)
+é exclusivo dos planos Business e Enterprise.
+
+**2. O domínio tem DNSSEC ativo.**
+
+```
+DS  12495 13 2 7DC90AAD75E99A8F89EAE94E5DECC44CDEBBC17A51E07E92058191F2 26302BE3
+NS  d.sec.dns.br / e.sec.dns.br
+```
+
+Trocar os nameservers com DNSSEC ligado não deixa o site lento: deixa o site
+**inacessível**. Os resolvedores que validam DNSSEC passam a responder SERVFAIL,
+porque as assinaturas deixam de bater com as chaves publicadas no `.br`. E o
+rollback não é imediato — é preciso remover o DS no Registro.br e esperar o TTL
+expirar.
+
+A sequência segura, se um dia a migração for feita por outro motivo:
+
+1. Desligar o DNSSEC no painel do Registro.br (remove o DS).
+2. Esperar o TTL do DS expirar — algumas horas, com margem melhor de um dia.
+3. Criar a zona na Cloudflare com os três registros atuais **idênticos**, e
+   deixar o A e o CNAME como **"DNS only"** (nuvem cinza). Com a Vercel,
+   proxiar pela Cloudflare empilha dois CDNs, atrapalha a emissão de
+   certificado e mexe justamente nas métricas que sustentam o ranqueamento.
+4. Só então trocar os nameservers no Registro.br.
+5. Religar o DNSSEC, agora com a chave da Cloudflare.
+
+Como isso é uma operação de dois dias com modo de falha severo, não compensa
+fazê-la apenas para ter um e-mail de contato.
 
 ---
 
