@@ -1,98 +1,90 @@
 # Configuração do e-mail contato@5diautil.com.br
 
-O endereço **contato@5diautil.com.br** já está publicado em `/privacidade/` e em
-`/termos/` como o canal para pedidos de LGPD e correções. Ele **precisa receber
-mensagens de verdade**: a LGPD exige que o titular consiga exercer os direitos
-dele, e um canal publicado que não funciona é pior do que canal nenhum.
+O endereço **contato@5diautil.com.br** está publicado em `/privacidade/` e em
+`/termos/` como o canal para pedidos de LGPD e correções, e **já está
+funcionando**. Este documento registra como ficou montado e o que fazer se algo
+parar.
 
-## Situação hoje
+## Configuração em vigor
 
-```
-5diautil.com.br      NS    d.sec.dns.br / e.sec.dns.br   (DNS no Registro.br)
-5diautil.com.br      A     216.198.79.1                  (Vercel)
-www                  CNAME df144f38ad778512.vercel-dns-017.com
-5diautil.com.br      TXT   google-site-verification=3uapXxEvSwPAeDGDSIWjzokRRhUtl0-Zdh1zjgf20aQ
-5diautil.com.br      MX    (nenhum)
-```
-
-Sem registro MX, o domínio não recebe e-mail nenhum — quem escrever para
-contato@5diautil.com.br hoje recebe erro de entrega.
-
-O Registro.br **não hospeda nem encaminha e-mail**. Ele só permite apontar
-registros MX para um serviço externo. Por isso o processo tem duas partes: criar
-o encaminhamento em um serviço, e apontar o DNS para ele.
-
-> **Atenção ao mexer no DNS.** Os registros A e CNAME acima são o que mantém o
-> site no ar. Adicione apenas os registros novos; não edite nem remova os que já
-> existem. Se o site sair do ar, é porque algum deles foi alterado.
-
----
-
-## Caminho recomendado: ImprovMX (grátis)
-
-O plano gratuito encaminha para 1 domínio com até 25 apelidos. O endereço de
-destino fica guardado na conta do ImprovMX, **fora do DNS público** — que é o
-ponto importante, já que a ideia de criar o contato@ era justamente não deixar
-seu e-mail pessoal exposto.
-
-### Passo 1 — Criar a conta (você, ~1 minuto)
-
-1. Acesse <https://improvmx.com>.
-2. No formulário da página inicial, informe o domínio `5diautil.com.br` e o
-   e-mail para onde as mensagens devem ser encaminhadas (o seu Gmail).
-3. Crie a conta com e-mail e senha quando for solicitado.
-
-### Passo 2 — Criar o apelido
-
-No painel do ImprovMX, confirme que existe o apelido:
+Encaminhamento pelo **ImprovMX** (plano gratuito: 1 domínio, até 25 apelidos,
+500 encaminhamentos por dia), com o DNS apontado no Registro.br.
 
 | Apelido | Encaminha para |
 |---|---|
-| `contato` | o seu e-mail pessoal |
+| `contato@5diautil.com.br` | e-mail pessoal do titular, guardado na conta do ImprovMX |
 
-Evite o apelido curinga (`*`), que aceita qualquer coisa antes do @ e multiplica
-o spam.
+O apelido curinga (`*`) que o ImprovMX cria por padrão foi **removido de
+propósito**: ele aceita qualquer coisa antes do @ e, além de multiplicar o spam,
+poderia consumir o limite diário de 500 encaminhamentos e derrubar justamente o
+canal de LGPD. Hoje só `contato@` é aceito; qualquer outro endereço dá erro de
+entrega ao remetente, o que é o comportamento desejado.
 
-### Passo 3 — Apontar o DNS no Registro.br
+O destino fica na conta do ImprovMX, **fora do DNS público** — era esse o motivo
+de criar o `contato@` em vez de publicar o e-mail pessoal.
 
-Entre em <https://registro.br>, vá no domínio `5diautil.com.br` → **DNS** →
-**Editar zona** e **acrescente** estes três registros:
+### Zona DNS (Registro.br)
+
+Acrescentados três registros, sem tocar nos que já existiam:
 
 | Tipo | Nome | Prioridade | Valor |
 |---|---|---|---|
-| MX | `@` (ou em branco) | 10 | `mx1.improvmx.com` |
-| MX | `@` (ou em branco) | 20 | `mx2.improvmx.com` |
-| TXT | `@` (ou em branco) | — | `v=spf1 include:spf.improvmx.com ~all` |
+| MX | 5diautil.com.br | 10 | `mx1.improvmx.com` |
+| MX | 5diautil.com.br | 20 | `mx2.improvmx.com` |
+| TXT | 5diautil.com.br | — | `v=spf1 include:spf.improvmx.com ~all` |
 
-O registro TXT é o SPF: ele declara quem pode enviar em nome do domínio e evita
-que as mensagens encaminhadas caiam em spam. O TXT do
-`google-site-verification` já existente **continua valendo** — os dois convivem,
-é normal um domínio ter vários TXT.
+Os registros que mantêm o site no ar seguem intactos:
 
-Salve e aguarde a propagação (costuma levar minutos; o Registro.br fala em até
-24h).
+```
+5diautil.com.br   NS     d.sec.dns.br / e.sec.dns.br   (DNS no Registro.br)
+5diautil.com.br   A      216.198.79.1                  (Vercel)
+www               CNAME  df144f38ad778512.vercel-dns-017.com
+5diautil.com.br   TXT    google-site-verification=... / vc-domain-verify=...
+```
 
-### Passo 4 — Conferir
+> **Atenção ao mexer nesta zona.** O domínio tem **DNSSEC ativo**. Acrescentar ou
+> remover registros é seguro (o Registro.br reassina a zona sozinho), mas
+> **trocar os nameservers** com DNSSEC ligado deixa o domínio inacessível. Veja a
+> seção sobre a Cloudflare no fim deste documento.
 
-No terminal:
+Detalhe do painel: o Registro.br **não aceita `@` como nome** — use o domínio
+completo, ou deixe o campo Nome em branco no formulário de nova entrada.
+
+### Como conferir
 
 ```bash
-dig +short MX 5diautil.com.br
+dig 5diautil.com.br MX +short          # 10 mx1.improvmx.com. / 20 mx2.improvmx.com.
+dig 5diautil.com.br TXT +short | grep spf
 ```
 
-Deve responder:
+No painel do ImprovMX, a aba **DNS Records** mostra os três registros com ✓ e o
+domínio como **Active**.
 
-```
-10 mx1.improvmx.com.
-20 mx2.improvmx.com.
-```
+Para um teste de ponta a ponta, mande um e-mail de qualquer caixa para
+contato@5diautil.com.br e veja se chega. O menu `•••` da linha do apelido também
+tem um **Send Test**.
 
-E então mande um e-mail de teste para contato@5diautil.com.br de outra caixa. Se
-chegar no seu Gmail, acabou.
+## Limitação conhecida: responder
+
+O plano gratuito é **só de recebimento**. Dá para receber em contato@, mas ao
+responder pelo Gmail o destinatário vê o endereço pessoal — o que anula parte do
+motivo de ter o contato@. Para responder *como* contato@5diautil.com.br é
+preciso o plano Premium do ImprovMX (SMTP, US$ 9/mês) e configurar o "Enviar
+e-mail como" do Gmail.
+
+Enquanto isso não for resolvido, uma saída sem custo é responder pedidos de LGPD
+com poucas linhas e sem assinatura pessoal, ciente de que o endereço do Gmail
+aparece no cabeçalho.
+
+## Se o endereço mudar
+
+O endereço está em um lugar só: `scripts/generate-pages.mjs`, constante
+`EMPRESA.email`. Trocar lá e rodar `npm run build` atualiza a política de
+privacidade e os termos.
 
 ---
 
-## Alternativa sem criar conta: Forward Email
+## Alternativa que foi descartada: Forward Email
 
 Dá para configurar encaminhamento **só com registros DNS**, sem conta nenhuma:
 
@@ -102,11 +94,10 @@ Dá para configurar encaminhamento **só com registros DNS**, sem conta nenhuma:
 | MX | `@` | 0 | `mx2.forwardemail.net` |
 | TXT | `@` | — | `forward-email=contato:SEU-EMAIL@gmail.com` |
 
-**O problema:** no plano gratuito o endereço de destino fica escrito em texto
+Foi descartada porque, no plano gratuito, o endereço de destino fica escrito em texto
 puro num registro TXT público. Qualquer pessoa — e qualquer robô coletor de
 spam — consegue ler seu e-mail pessoal com um `dig`. Isso anula o motivo de ter
-criado o contato@. Só use se quiser resolver hoje sem criar conta, e considere
-migrar para o ImprovMX depois.
+criado o contato@.
 
 ## Por que não a Cloudflare (por enquanto)
 
@@ -143,11 +134,3 @@ A sequência segura, se um dia a migração for feita por outro motivo:
 
 Como isso é uma operação de dois dias com modo de falha severo, não compensa
 fazê-la apenas para ter um e-mail de contato.
-
----
-
-## Se o endereço mudar
-
-Se você decidir usar outro endereço, ele está em um lugar só:
-`scripts/generate-pages.mjs`, constante `EMPRESA.email`. Trocar lá e rodar
-`npm run build` atualiza a política de privacidade e os termos.
