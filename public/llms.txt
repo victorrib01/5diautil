@@ -8,6 +8,10 @@ Contexto legal: o artigo 459, §1º, da CLT determina que o salário mensal seja
 
 - [Calculadora e tabela anual](https://www.5diautil.com.br/): calculadora interativa de qualquer mês e ano, tabela com o 5º dia útil de todos os meses do ano atual e do próximo, feriados considerados e perguntas frequentes.
 - Páginas mensais (ex.: https://www.5diautil.com.br/agosto-2026/): data exata do 5º dia útil do mês, os cinco primeiros dias úteis, o 1º/10º/15º dia útil e os feriados do mês. O padrão de URL é /mes-ano/ (sem acentos).
+- [Política de privacidade](https://www.5diautil.com.br/privacidade/): dados tratados, cookies, compartilhamento e direitos previstos na LGPD.
+- [Termos de uso](https://www.5diautil.com.br/termos/): natureza informativa do cálculo, o que a base de feriados cobre e limites de responsabilidade.
+
+O site é gratuito e mantido pela publicidade exibida nas páginas.
 
 ## Autor
 

@@ -7,6 +7,8 @@
     <meta name="description" content="Veja quando cai o 5º dia útil de cada mês de 2026 e descubra a data do seu pagamento. Calculadora gratuita que já desconta fins de semana e feriados nacionais." />
     <meta name="author" content="Victor Ribeiro" />
     <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+    <!-- Verificação do AdSense: troque pelo publisher ID real (ver ADS_SETUP.md) -->
+    <meta name="google-adsense-account" content="ca-pub-0000000000000000" />
     <link rel="canonical" href="https://www.5diautil.com.br/" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -816,6 +818,59 @@
         text-decoration: underline;
       }
 
+      .footer-funding {
+        margin: 0 0 0.35rem;
+      }
+
+      /* ===== Publicidade =====
+         O espaço só é reservado quando os anúncios estão ligados e volta a
+         colapsar se o bloco não for preenchido — assim não sobra buraco branco
+         nem salto de layout. Ver src/ads-loader.js. */
+      .ad-slot {
+        display: none;
+        margin: 2.25rem 0;
+      }
+
+      .ad-slot.ad-slot--on {
+        display: block;
+        min-height: 300px;
+      }
+
+      .ad-slot.ad-slot--empty {
+        display: none;
+        min-height: 0;
+        margin: 0;
+      }
+
+      .ad-label {
+        display: block;
+        font-size: 0.72rem;
+        font-weight: 600;
+        letter-spacing: 0.09em;
+        text-transform: uppercase;
+        color: var(--tinta-suave);
+        text-align: center;
+        margin-bottom: 0.4rem;
+      }
+
+      @media (min-width: 40rem) {
+        .ad-slot.ad-slot--on {
+          min-height: 270px;
+        }
+      }
+
+      .result-note {
+        font-size: 0.9rem;
+        line-height: 1.4;
+        color: #cfe6da;
+        margin: 0.9rem 0 0;
+      }
+
+      .result-note a {
+        color: #fff;
+        text-decoration: underline;
+      }
+
       @media (prefers-reduced-motion: reduce) {
         * {
           transition: none !important;
@@ -992,6 +1047,7 @@
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5z" fill="currentColor" stroke="none" /><path d="M15.5 8.5a5 5 0 0 1 0 7" /><path d="M18.5 5.5a9 9 0 0 1 0 13" /></svg>
           <span id="speakLabel">Ouvir a resposta</span>
         </button>
+        <p class="result-note">Confirme a data com seu empregador ou banco antes de assumir compromissos. <a href="/termos/">Termos de uso</a>.</p>
       </section>
 
       <!-- Sugestão de feriados da região (aparece só quando detectada) -->
@@ -1140,6 +1196,13 @@
         </p>
       </section>
 
+      <!-- Publicidade: fica em trecho só de texto, longe de botões e links, como
+           exigem as políticas de posicionamento do Google. Nenhum texto sobre o
+           financiamento do site pode ficar colado ao bloco. -->
+      <aside class="ad-slot" data-ad-slot="inContent" aria-label="Publicidade">
+        <span class="ad-label">Publicidade</span>
+      </aside>
+
       <!-- Informações / SEO -->
       <section class="card info-card" aria-label="Informações sobre dia útil">
         <h2>O que é o 5º dia útil?</h2>
@@ -1165,6 +1228,10 @@
           <strong>Feriados estaduais e das capitais</strong> também podem entrar no cálculo: escolha seu estado na calculadora e, se morar na capital, inclua os feriados da cidade. Feriados municipais de cidades fora das capitais <strong>não estão disponíveis</strong> — se a sua cidade tem um feriado local nos primeiros dias do mês, o 5º dia útil na sua região pode ser diferente do calculado.
         </p>
       </section>
+
+      <aside class="ad-slot" data-ad-slot="afterInfo" aria-label="Publicidade">
+        <span class="ad-label">Publicidade</span>
+      </aside>
 
       <!-- Perguntas frequentes -->
       <section class="card faq" aria-labelledby="faqTitle">
@@ -1246,6 +1313,11 @@
       </section>
 
       <footer class="footer" role="contentinfo">
+        <p class="footer-funding">Site gratuito, mantido pela publicidade exibida nas páginas.</p>
+        <a href="/privacidade/">Privacidade</a>
+        &middot;
+        <a href="/termos/">Termos de uso</a>
+        &middot;
         Desenvolvido por
         <a href="https://www.victorrib.com.br" target="_blank" rel="noopener noreferrer">Victor Ribeiro</a>
         &middot;
@@ -1256,5 +1328,6 @@
     <script type="module" src="/src/analytics.js"></script>
     <script type="module" src="/src/calculator.js"></script>
     <script type="module" src="/src/contact-form.js"></script>
+    <script type="module" src="/src/ads.js"></script>
   </body>
 </html>

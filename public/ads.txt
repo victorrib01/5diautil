@@ -1,0 +1,5 @@
+# ads.txt - 5diautil.com.br
+# Declara quem pode vender o inventário de anúncios deste domínio.
+# Troque pub-0000000000000000 pelo publisher ID real do AdSense (ADS_SETUP.md).
+# O AdSense avisa por dias que o arquivo está incorreto enquanto o ID for o de exemplo.
+google.com, pub-0000000000000000, DIRECT, f08c47fec0942fa0
