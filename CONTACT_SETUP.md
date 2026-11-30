@@ -15,36 +15,49 @@ A área de contato usa **Cloudflare Turnstile** (anti-bot) e envia as mensagens 
 
 ## 2. Cloudflare Turnstile (anti-spam/anti-bot)
 
-1. Acesse [dash.cloudflare.com](https://dash.cloudflare.com) → **Turnstile**.
-2. Crie um widget (tipo “Managed”, domínio: `5diautil.com.br`).
+1. Acesse [dash.cloudflare.com](https://dash.cloudflare.com) → **Turnstile** → **Add widget**.
+2. Nome: `5diautil contato`. Hostname: `5diautil.com.br` (o domínio raiz já cobre o `www`). Modo: **Managed**.
 3. Anote:
-   - **Site Key** (pública) → vai no HTML.
-   - **Secret Key** (privada) → só na Vercel.
+   - **Site Key** (pública, começa com `0x`);
+   - **Secret Key** (privada).
 
 ## 3. Variáveis de ambiente na Vercel
 
-No projeto na Vercel: **Settings → Environment Variables** e adicione:
+No projeto na Vercel: **Settings → Environment Variables**. Marque só o ambiente
+**Production** nas quatro:
 
 | Nome | Valor | Observação |
 |------|--------|------------|
+| `TURNSTILE_SITE_KEY` | Site Key do Turnstile | Vai para o HTML no build. Sem ela, sai a chave de teste. |
 | `TURNSTILE_SECRET_KEY` | Secret Key do Turnstile | Obrigatório |
 | `TELEGRAM_BOT_TOKEN` | Token do BotFather | Obrigatório |
 | `TELEGRAM_CHAT_ID` | Seu chat_id | Obrigatório |
 
-Depois, faça um novo deploy.
+Sem `TURNSTILE_SECRET_KEY`, `TELEGRAM_BOT_TOKEN` ou `TELEGRAM_CHAT_ID`, a API
+responde "Serviço indisponível" e nada chega.
 
-## 4. Site Key no HTML (produção)
+Depois, faça um novo deploy (Deployments → ⋯ → Redeploy), porque a Site Key só
+entra no HTML no build.
 
-No **index.html**, troque o `data-sitekey` do Turnstile pelo seu **Site Key**:
+**Previews (opcional).** O widget real só funciona no domínio de produção, então
+os previews da Vercel saem com a chave pública de teste da Cloudflare
+(`1x00000000000000000000AA`, sempre passa). Para o formulário funcionar num
+preview, cadastre no ambiente **Preview** `TURNSTILE_SECRET_KEY` =
+`1x0000000000000000000000000000000AA` (segredo de teste, também sempre passa) e
+as duas do Telegram.
 
-Procure:
+## 4. Conferir
 
-```html
-<div class="cf-turnstile" id="turnstile-widget" data-sitekey="1x00000000000000000000AA"></div>
-```
+1. Abra https://www.5diautil.com.br, envie uma mensagem de teste pelo formulário
+   e veja se chegou no Telegram.
+2. Se der erro, abra **Vercel → Logs** e procure `Contact API`:
+   - `missing env` → falta alguma das três variáveis obrigatórias;
+   - `Turnstile falhou: invalid-input-secret` → Secret Key errada;
+   - `Turnstile falhou: invalid-input-response` → Site Key e Secret Key de
+     widgets diferentes, ou a Site Key não foi para o HTML (falta o redeploy).
 
-Substitua `1x00000000000000000000AA` pela sua **Site Key** do Turnstile.  
-(O valor `1x00000000000000000000AA` é chave de teste do Cloudflare e funciona em desenvolvimento.)
+A Site Key é pública e o build a lê de `TURNSTILE_SITE_KEY`
+(`scripts/home-content.mjs`); não precisa editar o `index.html`.
 
 ---
 

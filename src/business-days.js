@@ -20,18 +20,28 @@ export function getEasterDate(year) {
   return new Date(year, month - 1, day);
 }
 
-export function getHolidays(year) {
+// Terça de Carnaval: 47 dias antes da Páscoa.
+export function getCarnivalTuesday(year) {
+  const carnival = getEasterDate(year);
+  carnival.setDate(carnival.getDate() - 47);
+  return carnival;
+}
+
+// A terça de Carnaval é ponto facultativo, não feriado nacional. Por padrão o
+// site a trata como feriado (resultado mais conservador); com
+// `carnivalIsHoliday: false` ela conta como dia útil — escolha do usuário na
+// calculadora. Onde ela é feriado por lei local, local-holidays.js a repõe.
+export function getHolidays(year, { carnivalIsHoliday = true } = {}) {
   const easter = getEasterDate(year);
-  const carnival = new Date(easter);
-  carnival.setDate(easter.getDate() - 47);
+  const carnival = getCarnivalTuesday(year);
   const goodFriday = new Date(easter);
   goodFriday.setDate(easter.getDate() - 2);
   const corpusChristi = new Date(easter);
   corpusChristi.setDate(easter.getDate() + 60);
 
-  return [
+  const holidays = [
     { d: 1, m: 0, name: 'Confraternização Universal' },
-    { d: carnival.getDate(), m: carnival.getMonth(), name: 'Carnaval (Facultativo)' },
+    { d: carnival.getDate(), m: carnival.getMonth(), name: 'Carnaval (Facultativo)', carnival: true },
     { d: goodFriday.getDate(), m: goodFriday.getMonth(), name: 'Sexta-feira Santa' },
     { d: 21, m: 3, name: 'Tiradentes' },
     { d: 1, m: 4, name: 'Dia do Trabalho' },
@@ -43,6 +53,7 @@ export function getHolidays(year) {
     { d: 20, m: 10, name: 'Dia da Consciência Negra' },
     { d: 25, m: 11, name: 'Natal' },
   ];
+  return carnivalIsHoliday ? holidays : holidays.filter((h) => !h.carnival);
 }
 
 export function isBusinessDay(date, holidays) {
@@ -63,8 +74,9 @@ function mergeHolidays(holidays, extra) {
   return merged;
 }
 
-export function calculateBusinessDay(year, month, targetCount, extraHolidays) {
-  const holidays = mergeHolidays(getHolidays(year), extraHolidays);
+// `options` é repassado a getHolidays (ex.: { carnivalIsHoliday: false }).
+export function calculateBusinessDay(year, month, targetCount, extraHolidays, options) {
+  const holidays = mergeHolidays(getHolidays(year, options), extraHolidays);
   let count = 0;
   let day = 1;
   let finalDate = null;
@@ -83,8 +95,8 @@ export function calculateBusinessDay(year, month, targetCount, extraHolidays) {
 }
 
 // Lista os N primeiros dias úteis do mês (números dos dias).
-export function firstBusinessDays(year, month, howMany, extraHolidays) {
-  const holidays = mergeHolidays(getHolidays(year), extraHolidays);
+export function firstBusinessDays(year, month, howMany, extraHolidays, options) {
+  const holidays = mergeHolidays(getHolidays(year, options), extraHolidays);
   const days = [];
   let day = 1;
   while (days.length < howMany) {

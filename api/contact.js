@@ -50,6 +50,11 @@ async function verifyTurnstile(token, remoteip, secret) {
     }),
   });
   const data = await res.json();
+  if (data.success !== true) {
+    // Ex.: "invalid-input-secret" = segredo errado; "invalid-input-response" =
+    // token de outra chave (Site Key e Secret Key de widgets diferentes).
+    console.error('Contact API Turnstile falhou:', (data['error-codes'] || []).join(', ') || 'sem código');
+  }
   return data.success === true;
 }
 

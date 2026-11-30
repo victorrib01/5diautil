@@ -1,4 +1,4 @@
-import { calculateBusinessDay, months, ordinals } from './business-days.js';
+import { calculateBusinessDay, getCarnivalTuesday, months, ordinals } from './business-days.js';
 import { LOCAL_HOLIDAYS, UF_LIST, getLocalHolidays } from './local-holidays.js';
 
 const monthSelect = document.getElementById('monthSelect');
@@ -26,13 +26,23 @@ const geoSuggest = document.getElementById('geoSuggest');
 const geoSuggestText = document.getElementById('geoSuggestText');
 const geoAccept = document.getElementById('geoAccept');
 const geoDismiss = document.getElementById('geoDismiss');
+const carnivalOption = document.getElementById('carnivalOption');
+const carnivalText = document.getElementById('carnivalText');
+const carnivalToggle = document.getElementById('carnivalToggle');
+const carnivalLocalNote = document.getElementById('carnivalLocalNote');
 
 const today = new Date();
 const currentYear = today.getFullYear();
 const minYear = currentYear - 1;
 const maxYear = currentYear + 5;
 
-const STORAGE_KEYS = { uf: '5diautil_uf', capital: '5diautil_capital', geoDismissed: '5diautil_geo_dismissed' };
+const STORAGE_KEYS = {
+  uf: '5diautil_uf',
+  capital: '5diautil_capital',
+  geoDismissed: '5diautil_geo_dismissed',
+  // '1' = a empresa trabalha na terça de Carnaval (conta como dia útil)
+  carnivalWorkday: '5diautil_carnaval_util',
+};
 
 function readStorage(key) {
   try {
@@ -57,6 +67,7 @@ const state = {
   target: 5,
   uf: savedUf && LOCAL_HOLIDAYS[savedUf] ? savedUf : '',
   capital: readStorage(STORAGE_KEYS.capital) === '1',
+  carnivalWorkday: readStorage(STORAGE_KEYS.carnivalWorkday) === '1',
 };
 
 months.forEach((m, i) => monthSelect.add(new Option(m, i)));
@@ -156,9 +167,36 @@ function syncRegionUI() {
   capitalToggle.setAttribute('aria-pressed', String(hasCapital && state.capital));
 }
 
+const pad2 = (n) => String(n).padStart(2, '0');
+
+// Opção da terça de Carnaval: só aparece nos meses que têm o Carnaval.
+// Devolve true quando a terça está de fato sendo contada como dia útil.
+function renderCarnivalOption(holidaysInMonth) {
+  const carnival = getCarnivalTuesday(state.year);
+  const inMonth = carnival.getMonth() === state.month;
+  carnivalOption.classList.toggle('hidden', !inMonth);
+  if (!inMonth) return false;
+
+  const when = `${pad2(carnival.getDate())}/${pad2(carnival.getMonth() + 1)}`;
+  carnivalText.textContent = state.carnivalWorkday
+    ? `A terça de Carnaval (${when}) é ponto facultativo. Você escolheu contar esse dia como dia útil.`
+    : `A terça de Carnaval (${when}) é ponto facultativo: cada empresa decide se abre. Por padrão, o cálculo trata esse dia como feriado.`;
+  carnivalToggle.setAttribute('aria-pressed', String(state.carnivalWorkday));
+
+  // Onde a terça é feriado por lei local, ela continua fora da conta.
+  const localCarnival = state.carnivalWorkday
+    && holidaysInMonth.find((h) => h.scope && h.d === carnival.getDate() && h.m === carnival.getMonth());
+  carnivalLocalNote.textContent = localCarnival
+    ? `Mas a terça de Carnaval é feriado ${localCarnival.scope} na região escolhida, então continua fora da conta.`
+    : '';
+  carnivalLocalNote.classList.toggle('hidden', !localCarnival);
+  return state.carnivalWorkday && !localCarnival;
+}
+
 function render() {
   const extras = state.uf ? getLocalHolidays(state.uf, state.capital, state.year) : [];
-  const result = calculateBusinessDay(state.year, state.month, state.target, extras);
+  const options = { carnivalIsHoliday: !state.carnivalWorkday };
+  const result = calculateBusinessDay(state.year, state.month, state.target, extras, options);
   const payday = result.date;
   const monthName = months[state.month];
 
@@ -191,13 +229,19 @@ function render() {
   countdownEl.classList.toggle('hidden', !countdown);
   countdownEl.textContent = countdown ? countdown.text : '';
 
+  const carnivalCounted = renderCarnivalOption(result.holidaysInMonth);
+
+  // Lembra no resultado o que muda a conta em relação ao padrão.
+  const notes = [];
   const regionEntry = LOCAL_HOLIDAYS[state.uf];
   if (regionEntry) {
-    localNote.textContent = state.capital && regionEntry.capitalHolidays.length
+    notes.push(state.capital && regionEntry.capitalHolidays.length
       ? `Incluindo feriados de ${regionEntry.name} e de ${regionEntry.capital}`
-      : `Incluindo feriados estaduais de ${regionEntry.name}`;
+      : `Incluindo feriados estaduais de ${regionEntry.name}`);
   }
-  localNote.classList.toggle('hidden', !regionEntry);
+  if (carnivalCounted) notes.push('Terça de Carnaval contada como dia útil');
+  localNote.textContent = notes.join('. ');
+  localNote.classList.toggle('hidden', notes.length === 0);
 
   currentSpeech = buildSpeech(payday, countdown);
 
@@ -261,6 +305,12 @@ ufSelect.addEventListener('change', () => {
   writeStorage(STORAGE_KEYS.capital, '0');
   hideGeoSuggest();
   syncRegionUI();
+  render();
+});
+
+carnivalToggle.addEventListener('click', () => {
+  state.carnivalWorkday = !state.carnivalWorkday;
+  writeStorage(STORAGE_KEYS.carnivalWorkday, state.carnivalWorkday ? '1' : '0');
   render();
 });
 
@@ -330,6 +380,19 @@ if ('speechSynthesis' in window) {
   speakBtn.classList.add('hidden');
 }
 
+// A tabela anual vem pronta do build com o mês do build em destaque. Aqui o
+// destaque passa para o mês de quem está vendo, caso o último build seja de
+// outro mês; se esse mês estiver na tabela do ano seguinte, ela já abre.
+function highlightCurrentMonthRow() {
+  const key = `${today.getFullYear()}-${pad2(today.getMonth() + 1)}`;
+  const rows = document.querySelectorAll('.dates-table tr[data-mes]');
+  rows.forEach((row) => row.classList.toggle('is-current', row.dataset.mes === key));
+  const current = document.querySelector(`.dates-table tr[data-mes="${key}"]`);
+  const details = current?.closest('details');
+  if (details) details.open = true;
+}
+
 syncRegionUI();
 render();
+highlightCurrentMonthRow();
 initGeoSuggest();
