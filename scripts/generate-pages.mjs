@@ -1,17 +1,19 @@
-// Gera, após o `vite build`, uma página estática por mês (ex.: dist/agosto-2026/)
-// e o sitemap.xml completo. Usa a mesma lógica de src/business-days.js do
-// calculador, então as datas nunca divergem do site.
+// Gera, após o `vite build`, uma página estática por mês (ex.: dist/agosto-2026/),
+// as páginas jurídicas, o ads.txt e o sitemap.xml completo. Usa a mesma lógica
+// de src/business-days.js do calculador, então as datas nunca divergem do site.
 //
-// Manutenção anual: perto do fim do ano, adicione o próximo ano em YEARS
-// (mantendo os anos que a tabela do index.html mostra) — ver MEMORY do projeto.
+// Os anos saem da data do build (scripts/build-context.mjs): de 2026 até o ano
+// seguinte ao do build. Não há manutenção anual a fazer aqui.
 
 import { mkdirSync, writeFileSync, existsSync, readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { calculateBusinessDay, firstBusinessDays, months } from '../src/business-days.js';
-import { ADSENSE } from '../src/ads-config.js';
+import { calculateBusinessDay, firstBusinessDays, getCarnivalTuesday, months } from '../src/business-days.js';
+import { ADSENSE, ADSENSE_PLACEHOLDER_ID } from '../src/ads-config.js';
+import { getBuildDate, monthSlug, yearsToPublish } from './build-context.mjs';
 
-const YEARS = [2026, 2027];
+const BUILD = getBuildDate();
+const YEARS = yearsToPublish(BUILD);
 const SITE = 'https://www.5diautil.com.br';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = join(ROOT, 'dist');
@@ -31,18 +33,25 @@ const EMPRESA = {
 };
 
 // Data de vigência dos documentos jurídicos. Atualize ao alterar o conteúdo.
-const VIGENCIA = '20 de setembro de 2026';
+const VIGENCIA = '1º de dezembro de 2026';
 
 if (!existsSync(DIST)) {
   console.error('dist/ não encontrado — rode `vite build` antes.');
   process.exit(1);
 }
 
-const slugify = (name) => name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 const pad2 = (n) => String(n).padStart(2, '0');
 const weekdayOf = (date) => date.toLocaleDateString('pt-BR', { weekday: 'long' });
 const fullDate = (date) => date.toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' });
 const listPt = (nums) => nums.length > 1 ? `${nums.slice(0, -1).join(', ')} e ${nums[nums.length - 1]}` : String(nums[0] ?? '');
+
+// Terça de Carnaval no mês: data e, se a empresa trabalhar nela, o novo 5º dia útil.
+function carnivalInMonth(year, month, fifthDate) {
+  const tuesday = getCarnivalTuesday(year);
+  if (tuesday.getMonth() !== month) return null;
+  const ifWorkday = calculateBusinessDay(year, month, 5, [], { carnivalIsHoliday: false }).date;
+  return { tuesday, ifWorkday: ifWorkday.getTime() === fifthDate.getTime() ? null : ifWorkday };
+}
 
 // Todos os meses na ordem, com slug e datas calculadas
 const pages = YEARS.flatMap((year) =>
@@ -53,11 +62,12 @@ const pages = YEARS.flatMap((year) =>
       month,
       monthName,
       monthLower: monthName.toLowerCase(),
-      slug: `${slugify(monthName)}-${year}`,
+      slug: monthSlug(monthName, year),
       date: fifth.date,
       holidays: fifth.holidaysInMonth.slice().sort((a, b) => a.d - b.d),
       firstFive: firstBusinessDays(year, month, 5),
       others: [1, 10, 15].map((target) => ({ target, date: calculateBusinessDay(year, month, target).date })),
+      carnival: carnivalInMonth(year, month, fifth.date),
     };
   })
 );
@@ -138,8 +148,9 @@ const adSlot = (name) =>
         <span class="ad-label">Publicidade</span>
       </aside>`;
 
-// As páginas mensais não carregam nenhum bundle (os assets do Vite têm hash no
-// nome), então o carregador vai inline, a partir da mesma fonte que a home usa.
+// As páginas mensais e jurídicas não carregam nenhum bundle (os assets do Vite
+// têm hash no nome), então o carregador vai inline, a partir da mesma fonte que
+// a home usa. Nas jurídicas não há bloco: ele só põe o link "Opções de cookies".
 const ADS_SCRIPT = ADSENSE.enabled
   ? `<script>${readFileSync(join(ROOT, 'src', 'ads-loader.js'), 'utf8')
       .replace('export function initAds', 'function initAds')}
@@ -165,7 +176,9 @@ function renderPage(page, index) {
   const weekday = weekdayOf(date);
   const prev = pages[index - 1];
   const next = pages[index + 1];
-  const sameMonthOtherYear = pages.find((p) => p.month === page.month && p.year !== year);
+  // Mesmo mês no ano seguinte (ou, no último ano publicado, no anterior)
+  const sameMonthOtherYear = pages.find((p) => p.month === page.month && p.year === year + 1)
+    || pages.find((p) => p.month === page.month && p.year === year - 1);
 
   const holidayBefore = holidays.find((h) => h.d <= date.getDate());
   let pushNote = '';
@@ -173,6 +186,15 @@ function renderPage(page, index) {
     const diaTexto = holidayBefore.d === 1 ? '1º' : `o dia ${holidayBefore.d}`;
     const nomeFeriado = holidayBefore.name.replace(' (Facultativo)', ' (ponto facultativo)');
     pushNote = ` Como ${diaTexto} de ${monthLower} é ${nomeFeriado}, a contagem dos dias úteis fica mais espaçada neste mês.`;
+  }
+
+  let carnivalNote = '';
+  if (page.carnival) {
+    const { tuesday, ifWorkday } = page.carnival;
+    const quando = `${tuesday.getDate()} de ${monthLower}`;
+    carnivalNote = ifWorkday
+      ? ` A terça de Carnaval (${quando}) é ponto facultativo e aqui conta como feriado. Se a sua empresa trabalha nesse dia, o 5º dia útil passa a ser ${weekdayOf(ifWorkday)}, dia ${ifWorkday.getDate()}.`
+      : ` A terça de Carnaval (${quando}) é ponto facultativo e aqui conta como feriado, mas isso não muda o 5º dia útil deste mês.`;
   }
 
   const holidayNames = holidays.map((h) => `${h.name} (${pad2(h.d)}/${pad2(h.m + 1)})`).join(', ');
@@ -296,7 +318,7 @@ function renderPage(page, index) {
 
       <section class="card" aria-label="Contagem dos dias úteis">
         <h2>Como chegamos nessa data</h2>
-        <p>Os cinco primeiros dias úteis de ${monthLower} de ${year} são os dias <strong>${listPt(firstFive)}</strong>. Contam-se apenas os dias de segunda a sexta-feira que não são feriado nacional — feriados estaduais e municipais não são considerados.${pushNote}</p>
+        <p>Os cinco primeiros dias úteis de ${monthLower} de ${year} são os dias <strong>${listPt(firstFive)}</strong>. Contam-se apenas os dias de segunda a sexta-feira que não são feriado nacional — feriados estaduais e municipais não são considerados.${pushNote}${carnivalNote}</p>
         <p>Pela <strong>CLT (artigo 459, §1º)</strong>, o salário do mês trabalhado deve ser pago até o 5º dia útil do mês seguinte — por isso tantas empresas pagam exatamente nesta data.</p>
       </section>
 
@@ -383,6 +405,7 @@ function renderLegalPage({ slug, title, description, h1, bodyHtml }) {
 
       ${FOOTER}
     </main>
+    ${ADS_SCRIPT}
   </body>
 </html>
 `;
@@ -410,7 +433,7 @@ const PRIVACIDADE = `
               <tr><th scope="row">Endereço IP e sinais do navegador</th><td>Verificação antibot do formulário (Cloudflare Turnstile)</td><td>Legítimo interesse</td><td>Conforme a política da Cloudflare</td></tr>
               <tr><th scope="row">Dados de acesso agregados</th><td>Medir a audiência do site</td><td>Legítimo interesse</td><td>Agregados, sem identificar quem acessou</td></tr>
               <tr><th scope="row">Cookies e identificadores de publicidade</th><td>Exibir anúncios e medir seu desempenho</td><td>Consentimento</td><td>Conforme a política do Google</td></tr>
-              <tr><th scope="row">Estado, capital e preferências da calculadora</th><td>Lembrar a sua escolha na próxima visita</td><td>Legítimo interesse</td><td>Fica guardado no seu próprio navegador e não é enviado para nós</td></tr>
+              <tr><th scope="row">Estado, capital, preferências da calculadora (como a terça de Carnaval) e a sua resposta ao aviso de cookies</th><td>Lembrar a sua escolha na próxima visita</td><td>Legítimo interesse</td><td>Fica guardado no seu próprio navegador e não é enviado para nós</td></tr>
             </tbody>
           </table>
         </div>
@@ -428,7 +451,7 @@ const PRIVACIDADE = `
           <li><strong>Analíticos</strong> — medição de audiência de forma agregada.</li>
           <li><strong>Publicidade</strong> — cookies do Google para exibir e medir anúncios. <strong>Dependem do seu consentimento</strong> e só são usados para personalização depois que você aceita o aviso de cookies.</li>
         </ul>
-        <p>Você pode rever a sua escolha a qualquer momento pelo link de opções de privacidade exibido no aviso de cookies, ou apagando os cookies deste site nas configurações do seu navegador. Recusar os cookies de publicidade não bloqueia o acesso a nenhuma parte do site.</p>
+        <p>Os anúncios só são carregados depois que você responde ao aviso de cookies. Se você recusar, os anúncios continuam aparecendo, mas sem personalização. Você pode rever a sua escolha a qualquer momento pelo link "Opções de cookies", no rodapé das páginas, ou apagando os dados deste site nas configurações do seu navegador. Recusar os cookies de publicidade não bloqueia o acesso a nenhuma parte do site.</p>
 
         <h2>Com quem os dados são compartilhados e transferência internacional</h2>
         <p>Alguns fornecedores tratam dados fora do Brasil. Nos termos do art. 33 da LGPD, informamos quais são:</p>
@@ -467,7 +490,7 @@ const TERMOS = `
 
         <h2>3. O que o cálculo cobre — e o que não cobre</h2>
         <ul>
-          <li>Considera os <strong>feriados nacionais</strong>, inclusive os móveis (Carnaval, Sexta-feira Santa e Corpus Christi).</li>
+          <li>Considera os <strong>feriados nacionais</strong>, inclusive os móveis (Sexta-feira Santa e Corpus Christi). A terça de Carnaval, que é ponto facultativo, entra como feriado por padrão; na calculadora você pode escolher contá-la como dia útil.</li>
           <li>Opcionalmente, considera os <strong>feriados estaduais</strong> das 27 unidades federativas e os <strong>feriados municipais das capitais</strong>, quando você seleciona o estado e a capital na calculadora.</li>
           <li><strong>Não cobre feriados municipais de cidades que não sejam capitais.</strong> Se a sua cidade tem feriado local nos primeiros dias do mês, o 5º dia útil na sua região pode ser diferente do mostrado.</li>
           <li>Feriados podem ser criados, alterados ou revogados por lei a qualquer tempo, e pontos facultativos não são feriados.</li>
@@ -531,8 +554,8 @@ legalPages.forEach((page) => {
 });
 
 // Sitemap com home + páginas mensais + páginas jurídicas
-const today = new Date().toISOString().slice(0, 10);
-const currentYear = new Date().getFullYear();
+const today = BUILD.iso;
+const currentYear = BUILD.year;
 const urls = [
   `  <url>\n    <loc>${SITE}/</loc>\n    <lastmod>${today}</lastmod>\n    <changefreq>monthly</changefreq>\n    <priority>1.0</priority>\n  </url>`,
   ...pages.map((p) => `  <url>\n    <loc>${SITE}/${p.slug}/</loc>\n    <lastmod>${today}</lastmod>\n    <changefreq>yearly</changefreq>\n    <priority>${p.year === currentYear ? '0.8' : '0.6'}</priority>\n  </url>`),
@@ -541,8 +564,18 @@ const urls = [
 const sitemap = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join('\n')}\n</urlset>\n`;
 writeFileSync(join(DIST, 'sitemap.xml'), sitemap, 'utf8');
 
+// ads.txt sai do mesmo publisherId da meta de verificação e dos blocos, para os
+// três nunca divergirem (src/ads-config.js).
+const adsTxt = `# ads.txt - 5diautil.com.br
+# Declara quem pode vender o inventário de anúncios deste domínio.
+# Gerado no build a partir de src/ads-config.js (ver ADS_SETUP.md).
+google.com, ${ADSENSE.publisherId.replace(/^ca-/, '')}, DIRECT, f08c47fec0942fa0
+`;
+writeFileSync(join(DIST, 'ads.txt'), adsTxt, 'utf8');
+
 const totalUrls = pages.length + legalPages.length + 1;
-console.log(`Geradas ${pages.length} páginas mensais + ${legalPages.length} páginas jurídicas + sitemap.xml (${totalUrls} URLs).`);
+console.log(`Build de ${BUILD.iso}: anos ${YEARS[0]} a ${YEARS[YEARS.length - 1]}.`);
+console.log(`Geradas ${pages.length} páginas mensais + ${legalPages.length} páginas jurídicas + ads.txt + sitemap.xml (${totalUrls} URLs).`);
 
 // Avisos de pendência: publicar os documentos com placeholder é pior do que não
 // publicá-los, então o build grita enquanto faltar preencher.
@@ -552,6 +585,9 @@ const pendentes = Object.entries(EMPRESA)
 if (pendentes.length) {
   console.warn(`\n  AVISO: preencha em scripts/generate-pages.mjs -> EMPRESA: ${pendentes.join(', ')}`);
   console.warn('  Esses campos aparecem literalmente na política de privacidade e nos termos.');
+}
+if (ADSENSE.publisherId === ADSENSE_PLACEHOLDER_ID) {
+  console.warn('\n  AVISO: publisherId do AdSense ainda é o de exemplo (src/ads-config.js). A verificação do site e o ads.txt não valem até trocar.');
 }
 if (!ADSENSE.enabled) {
   console.warn('\n  AVISO: anúncios desligados (src/ads-config.js -> enabled: false). Nenhum bloco é renderizado.');

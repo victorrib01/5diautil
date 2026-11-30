@@ -112,3 +112,38 @@ test('feriado local que coincide com nacional não duplica', () => {
   assert.equal(first.length, 1);
   assert.equal(first[0].name, 'Confraternização Universal');
 });
+
+// ===== Terça de Carnaval como opção do usuário (DU-5) =====
+
+test('com a opção, a terça de Carnaval vira dia útil (março de 2025 e 2030)', () => {
+  const opt = { carnivalIsHoliday: false };
+  assert.equal(getHolidays(2025, opt).length, 11);
+  assert.deepEqual(firstBusinessDays(2025, 2, 5, [], opt), [3, 4, 5, 6, 7]);
+  assert.equal(ymd(calculateBusinessDay(2025, 2, 5, [], opt).date), '2025-03-07');
+  // Março/2030: 1, 4, (5 = Carnaval), 6, 7, 8
+  assert.equal(ymd(calculateBusinessDay(2030, 2, 5).date), '2030-03-08');
+  assert.equal(ymd(calculateBusinessDay(2030, 2, 5, [], opt).date), '2030-03-07');
+});
+
+test('a opção não muda o padrão de quem não escolheu nada', () => {
+  assert.equal(ymd(calculateBusinessDay(2025, 2, 5, [], {}).date), '2025-03-10');
+  assert.equal(ymd(calculateBusinessDay(2025, 2, 5, [], undefined).date), '2025-03-10');
+});
+
+test('onde a terça de Carnaval é feriado por lei local, ela continua feriado', () => {
+  const opt = { carnivalIsHoliday: false };
+  // RJ: feriado estadual (Lei 5.243/2008)
+  const rj = getLocalHolidays('RJ', false, 2025);
+  assert.ok(rj.some((h) => h.d === 4 && h.m === 2 && h.scope === 'estadual'));
+  assert.equal(ymd(calculateBusinessDay(2025, 2, 5, rj, opt).date), '2025-03-10');
+  // Manaus: feriado municipal (Lei 448/1998) — só com a capital marcada
+  assert.equal(ymd(calculateBusinessDay(2025, 2, 5, getLocalHolidays('AM', false, 2025), opt).date), '2025-03-07');
+  assert.equal(ymd(calculateBusinessDay(2025, 2, 5, getLocalHolidays('AM', true, 2025), opt).date), '2025-03-10');
+});
+
+test('com o Carnaval nacional ligado, o feriado local não duplica nem troca o nome', () => {
+  const { holidaysInMonth } = calculateBusinessDay(2025, 2, 5, getLocalHolidays('RJ', false, 2025));
+  const carnaval = holidaysInMonth.filter((h) => h.d === 4);
+  assert.equal(carnaval.length, 1);
+  assert.equal(carnaval[0].name, 'Carnaval (Facultativo)');
+});

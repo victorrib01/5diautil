@@ -3,12 +3,13 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>5º Dia Útil 2026: Quando Cai o Pagamento? | Calculadora Grátis</title>
-    <meta name="description" content="Veja quando cai o 5º dia útil de cada mês de 2026 e descubra a data do seu pagamento. Calculadora gratuita que já desconta fins de semana e feriados nacionais." />
+    <!-- Os marcadores {{...}} são preenchidos no build por scripts/home-content.mjs -->
+    <title>5º Dia Útil {{ANO}}: Quando Cai o Pagamento? | Calculadora Grátis</title>
+    <meta name="description" content="Veja quando cai o 5º dia útil de cada mês de {{ANO}} e descubra a data do seu pagamento. Calculadora gratuita que já desconta fins de semana e feriados nacionais." />
     <meta name="author" content="Victor Ribeiro" />
     <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
-    <!-- Verificação do AdSense: troque pelo publisher ID real (ver ADS_SETUP.md) -->
-    <meta name="google-adsense-account" content="ca-pub-0000000000000000" />
+    <!-- Verificação do AdSense: o publisher ID vem de src/ads-config.js (ver ADS_SETUP.md) -->
+    <meta name="google-adsense-account" content="{{ADSENSE_PUBLISHER_ID}}" />
     <link rel="canonical" href="https://www.5diautil.com.br/" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -578,6 +579,20 @@
         min-height: 52px;
       }
 
+      /* ===== Terça de Carnaval ===== */
+      .carnival-option {
+        margin-top: 1rem;
+        padding-top: 0.9rem;
+        border-top: 1px solid var(--borda);
+      }
+
+      .carnival-toggle {
+        width: 100%;
+        min-height: 52px;
+        padding: 0.5rem 0.8rem;
+        font-size: 1rem;
+      }
+
       .local-note {
         font-size: 0.95rem;
         font-weight: 600;
@@ -899,7 +914,7 @@
         "priceCurrency": "BRL"
       },
       "inLanguage": "pt-BR",
-      "dateModified": "2026-07-26",
+      "dateModified": "{{DATA_ATUALIZACAO}}",
       "featureList": [
         "Calcula o 5º dia útil do mês",
         "Considera feriados nacionais",
@@ -961,10 +976,18 @@
         },
         {
           "@type": "Question",
-          "name": "Qual é o 5º dia útil de janeiro de 2026?",
+          "name": "Qual é o 5º dia útil de janeiro de {{ANO}}?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "O 5º dia útil de janeiro de 2026 é quinta-feira, 8 de janeiro. Como 1º de janeiro é feriado, os cinco primeiros dias úteis do mês são 2, 5, 6, 7 e 8 de janeiro."
+            "text": "{{FAQ_JANEIRO_RESPOSTA}}"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "A terça de Carnaval conta como dia útil?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "A terça de Carnaval não é feriado nacional: é ponto facultativo, e cada empresa decide se abre. Por padrão, a calculadora trata esse dia como feriado, o que dá a data mais segura. Se a sua empresa trabalha na terça de Carnaval, marque essa opção na calculadora, em fevereiro ou março, e ela passa a contar o dia como útil. Em alguns estados e cidades a terça de Carnaval é feriado por lei."
           }
         },
         {
@@ -1112,6 +1135,12 @@
       <section class="card" aria-label="Feriados do mês">
         <h2>Feriados neste mês</h2>
         <div class="holidays-list" id="holidaysList"></div>
+        <!-- Aparece só nos meses com terça de Carnaval (fevereiro ou março) -->
+        <div class="carnival-option hidden" id="carnivalOption">
+          <p class="chips-help" id="carnivalText"></p>
+          <button type="button" class="chip carnival-toggle" id="carnivalToggle" aria-pressed="false">Minha empresa trabalha na terça de Carnaval</button>
+          <p class="table-note hidden" id="carnivalLocalNote" style="margin: 0.6rem 0 0;"></p>
+        </div>
         <p class="table-note" style="margin: 0.8rem 0 0;">Por padrão, somente feriados nacionais entram no cálculo. Para incluir os da sua região, escolha seu estado na seção "Feriados do seu estado e cidade", mais abaixo.</p>
       </section>
 
@@ -1144,7 +1173,7 @@
 
       <!-- Tabela anual de datas -->
       <section class="card" aria-labelledby="datesTitle">
-        <h2 id="datesTitle">5º dia útil de cada mês em 2026</h2>
+        <h2 id="datesTitle">5º dia útil de cada mês em {{ANO}}</h2>
         <p class="table-note">Todas as datas já descontam fins de semana e feriados nacionais (a tabela não inclui feriados estaduais ou municipais — para isso, use a calculadora acima):</p>
         <div class="table-wrap">
           <table class="dates-table">
@@ -1152,47 +1181,25 @@
               <tr><th scope="col">Mês</th><th scope="col">Data</th><th scope="col">Dia da semana</th></tr>
             </thead>
             <tbody>
-              <tr><th scope="row"><a href="/janeiro-2026/">Janeiro</a></th><td>08/01/2026</td><td>quinta-feira</td></tr>
-              <tr><th scope="row"><a href="/fevereiro-2026/">Fevereiro</a></th><td>06/02/2026</td><td>sexta-feira</td></tr>
-              <tr><th scope="row"><a href="/marco-2026/">Março</a></th><td>06/03/2026</td><td>sexta-feira</td></tr>
-              <tr><th scope="row"><a href="/abril-2026/">Abril</a></th><td>08/04/2026</td><td>quarta-feira</td></tr>
-              <tr><th scope="row"><a href="/maio-2026/">Maio</a></th><td>08/05/2026</td><td>sexta-feira</td></tr>
-              <tr><th scope="row"><a href="/junho-2026/">Junho</a></th><td>08/06/2026</td><td>segunda-feira</td></tr>
-              <tr class="is-current"><th scope="row"><a href="/julho-2026/">Julho</a></th><td>07/07/2026</td><td>terça-feira</td></tr>
-              <tr><th scope="row"><a href="/agosto-2026/">Agosto</a></th><td>07/08/2026</td><td>sexta-feira</td></tr>
-              <tr><th scope="row"><a href="/setembro-2026/">Setembro</a></th><td>08/09/2026</td><td>terça-feira</td></tr>
-              <tr><th scope="row"><a href="/outubro-2026/">Outubro</a></th><td>07/10/2026</td><td>quarta-feira</td></tr>
-              <tr><th scope="row"><a href="/novembro-2026/">Novembro</a></th><td>09/11/2026</td><td>segunda-feira</td></tr>
-              <tr><th scope="row"><a href="/dezembro-2026/">Dezembro</a></th><td>07/12/2026</td><td>segunda-feira</td></tr>
+              {{TABELA_ANO}}
             </tbody>
           </table>
         </div>
         <details class="more-year">
-          <summary>Ver as datas do 5º dia útil em 2027</summary>
+          <summary>Ver as datas do 5º dia útil em {{ANO_SEGUINTE}}</summary>
           <div class="table-wrap">
             <table class="dates-table">
               <thead>
                 <tr><th scope="col">Mês</th><th scope="col">Data</th><th scope="col">Dia da semana</th></tr>
               </thead>
               <tbody>
-                <tr><th scope="row"><a href="/janeiro-2027/">Janeiro</a></th><td>08/01/2027</td><td>sexta-feira</td></tr>
-                <tr><th scope="row"><a href="/fevereiro-2027/">Fevereiro</a></th><td>05/02/2027</td><td>sexta-feira</td></tr>
-                <tr><th scope="row"><a href="/marco-2027/">Março</a></th><td>05/03/2027</td><td>sexta-feira</td></tr>
-                <tr><th scope="row"><a href="/abril-2027/">Abril</a></th><td>07/04/2027</td><td>quarta-feira</td></tr>
-                <tr><th scope="row"><a href="/maio-2027/">Maio</a></th><td>07/05/2027</td><td>sexta-feira</td></tr>
-                <tr><th scope="row"><a href="/junho-2027/">Junho</a></th><td>07/06/2027</td><td>segunda-feira</td></tr>
-                <tr><th scope="row"><a href="/julho-2027/">Julho</a></th><td>07/07/2027</td><td>quarta-feira</td></tr>
-                <tr><th scope="row"><a href="/agosto-2027/">Agosto</a></th><td>06/08/2027</td><td>sexta-feira</td></tr>
-                <tr><th scope="row"><a href="/setembro-2027/">Setembro</a></th><td>08/09/2027</td><td>quarta-feira</td></tr>
-                <tr><th scope="row"><a href="/outubro-2027/">Outubro</a></th><td>07/10/2027</td><td>quinta-feira</td></tr>
-                <tr><th scope="row"><a href="/novembro-2027/">Novembro</a></th><td>08/11/2027</td><td>segunda-feira</td></tr>
-                <tr><th scope="row"><a href="/dezembro-2027/">Dezembro</a></th><td>07/12/2027</td><td>terça-feira</td></tr>
+                {{TABELA_ANO_SEGUINTE}}
               </tbody>
             </table>
           </div>
         </details>
         <p class="table-note" style="margin-top: 0.8rem; margin-bottom: 0;">
-          Feriados nacionais de 2026 considerados no cálculo: 1º de janeiro (Confraternização Universal), 17 de fevereiro (Carnaval — ponto facultativo), 3 de abril (Sexta-feira Santa), 21 de abril (Tiradentes), 1º de maio (Dia do Trabalho), 4 de junho (Corpus Christi), 7 de setembro (Independência do Brasil), 12 de outubro (Nossa Senhora Aparecida), 2 de novembro (Finados), 15 de novembro (Proclamação da República), 20 de novembro (Dia da Consciência Negra) e 25 de dezembro (Natal).
+          Feriados nacionais de {{ANO}} considerados no cálculo: {{FERIADOS_ANO}}
         </p>
       </section>
 
@@ -1222,7 +1229,7 @@
 
         <h2>Quais feriados são considerados?</h2>
         <p>
-          A calculadora considera todos os <strong>feriados nacionais brasileiros</strong>, incluindo: Confraternização Universal, Carnaval, Sexta-feira Santa, Tiradentes, Dia do Trabalho, Corpus Christi, Independência do Brasil, Nossa Senhora Aparecida, Finados, Proclamação da República, Dia da Consciência Negra e Natal. Feriados móveis como Páscoa, Carnaval e Corpus Christi são calculados automaticamente para cada ano.
+          A calculadora considera todos os <strong>feriados nacionais brasileiros</strong>, incluindo: Confraternização Universal, Carnaval, Sexta-feira Santa, Tiradentes, Dia do Trabalho, Corpus Christi, Independência do Brasil, Nossa Senhora Aparecida, Finados, Proclamação da República, Dia da Consciência Negra e Natal. Feriados móveis como Páscoa, Carnaval e Corpus Christi são calculados automaticamente para cada ano. A terça de Carnaval é ponto facultativo: por padrão ela entra como feriado, mas você pode contá-la como dia útil se a sua empresa trabalha nesse dia.
         </p>
         <p>
           <strong>Feriados estaduais e das capitais</strong> também podem entrar no cálculo: escolha seu estado na calculadora e, se morar na capital, inclua os feriados da cidade. Feriados municipais de cidades fora das capitais <strong>não estão disponíveis</strong> — se a sua cidade tem um feriado local nos primeiros dias do mês, o 5º dia útil na sua região pode ser diferente do calculado.
@@ -1257,8 +1264,12 @@
           <p>Sim, opcionalmente. Escolha seu estado na calculadora para incluir os feriados estaduais e, se você mora na capital, também os feriados da cidade. Feriados municipais de outras cidades não estão disponíveis — nesse caso, use os feriados do estado como aproximação.</p>
         </details>
         <details>
-          <summary>Qual é o 5º dia útil de janeiro de 2026?</summary>
-          <p>O 5º dia útil de janeiro de 2026 é quinta-feira, 8 de janeiro. Como 1º de janeiro é feriado, os cinco primeiros dias úteis do mês são 2, 5, 6, 7 e 8 de janeiro.</p>
+          <summary>Qual é o 5º dia útil de janeiro de {{ANO}}?</summary>
+          <p>{{FAQ_JANEIRO_RESPOSTA}}</p>
+        </details>
+        <details>
+          <summary>A terça de Carnaval conta como dia útil?</summary>
+          <p>A terça de Carnaval não é feriado nacional: é ponto facultativo, e cada empresa decide se abre. Por padrão, a calculadora trata esse dia como feriado, o que dá a data mais segura. Se a sua empresa trabalha na terça de Carnaval, marque essa opção na calculadora, em fevereiro ou março, e ela passa a contar o dia como útil. Em alguns estados e cidades a terça de Carnaval é feriado por lei.</p>
         </details>
         <details>
           <summary>O que são dias úteis?</summary>
@@ -1293,7 +1304,7 @@
           </div>
           <div>
             <label for="contact-message">Mensagem <span style="color:#dc2626">*</span></label>
-            <textarea id="contact-message" name="message" required minlength="10" maxlength="2000" placeholder="Ex: O feriado de Corpus Christi em 2025 está incorreto..." rows="4"></textarea>
+            <textarea id="contact-message" name="message" required minlength="10" maxlength="2000" placeholder="Ex: O feriado de Corpus Christi em {{ANO}} está incorreto..." rows="4"></textarea>
           </div>
           <div>
             <label for="contact-name">Seu nome (opcional)</label>
@@ -1304,8 +1315,8 @@
             <input type="email" id="contact-email" name="email" placeholder="seu@email.com" />
           </div>
           <div class="turnstile-wrap">
-            <!-- Em produção: troque 1x00000000000000000000AA pela sua Site Key do Turnstile (CONTACT_SETUP.md) -->
-            <div class="cf-turnstile" id="turnstile-widget" data-sitekey="1x00000000000000000000AA"></div>
+            <!-- Site Key vem da variável TURNSTILE_SITE_KEY na Vercel; sem ela, chave de teste (CONTACT_SETUP.md) -->
+            <div class="cf-turnstile" id="turnstile-widget" data-sitekey="{{TURNSTILE_SITE_KEY}}"></div>
           </div>
           <button type="submit" id="contact-submit">Enviar mensagem</button>
           <output id="contact-feedback" class="form-feedback" for="contact-submit"></output>
