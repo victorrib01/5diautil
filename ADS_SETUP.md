@@ -21,14 +21,10 @@ contato do controlador, não endereço físico — essa exigência vem do Decret
 7.962/2013, que trata de comércio eletrônico, e este site não vende nada. O
 endereço segue consultável no CNPJ, que é registro público.
 
-Trocar também o publisher ID (`ca-pub-...`, o AdSense fornece já no cadastro) em
-dois lugares:
-
-- `public/ads.txt`
-- `index.html` — a meta `google-adsense-account`
-
-(Nas páginas mensais e nas jurídicas a meta é gerada a partir de
-`src/ads-config.js`, não precisa mexer.)
+Trocar o publisher ID (`ca-pub-...`, o AdSense fornece já no cadastro) em **um
+lugar só**: `publisherId` em `src/ads-config.js`. Dele saem, no build, a meta
+`google-adsense-account` de todas as páginas e o `/ads.txt`. Com isso o AdSense
+já consegue verificar o site, mesmo com `enabled: false`.
 
 ## 2. Depois da aprovação
 
@@ -50,15 +46,28 @@ dois lugares:
 3. No painel do AdSense, **desligar os Auto ads**. Eles injetam âncora fixa e
    intersticial por cima dos blocos manuais, o que derruba o CLS e aproxima
    anúncios dos botões — os dois principais riscos deste site.
-4. Em **Privacidade e mensagens**, ativar:
-   - a **mensagem de regulamentações europeias** (obrigatória para servir
-     anúncios personalizados no EEE, Reino Unido e Suíça; a mensagem do próprio
-     Google já é CMP certificada, não precisa contratar outra);
-   - uma **mensagem de cookies para o Brasil**, com "aceitar" e "recusar" em pé
-     de igualdade — é o que a ANPD espera para cookies de publicidade
-     comportamental.
+4. Em **Privacidade e mensagens**, ativar a **mensagem de regulamentações
+   europeias** (obrigatória para servir anúncios personalizados no EEE, Reino
+   Unido e Suíça; a mensagem do próprio Google já é CMP certificada).
+   O painel **não** tem mensagem para o Brasil (LGPD): o aviso de cookies para o
+   Brasil é o do próprio site, descrito abaixo.
 5. Depois do deploy, abrir `https://www.5diautil.com.br/ads.txt` e conferir que
    o publisher ID é o real.
+
+## Aviso de cookies (LGPD)
+
+Com `enabled: true`, o site mostra um aviso no rodapé da tela com **Aceitar** e
+**Recusar** do mesmo tamanho (o que a ANPD espera para cookies de publicidade):
+
+- **Nenhum anúncio é pedido antes da resposta.** Quem não responde não vê
+  anúncio — é a escolha mais segura; dá para rever se a receita pedir.
+- **Aceitar** → anúncios personalizados.
+- **Recusar** → anúncios **não personalizados**
+  (`requestNonPersonalizedAds = 1`), caminho que o Google indica para a LGPD.
+- A resposta fica no navegador (`localStorage`, chave `5diautil_anuncios`) e pode
+  ser revista pelo link **"Opções de cookies"**, que aparece no rodapé de todas as
+  páginas. A política de privacidade descreve exatamente isso.
+- Visitantes do EEE/Reino Unido também veem a mensagem europeia do Google.
 
 ## Regras que não podem ser quebradas
 
@@ -79,13 +88,14 @@ O Google suspende conta por isso, então vale deixar registrado:
 
 ## Como funciona no código
 
-- `src/ads-config.js` — configuração única, lida pela home e pelo gerador das
-  páginas mensais, para as duas nunca divergirem.
-- `src/ads-loader.js` — reserva o espaço assim que roda (evita salto de layout),
-  mas só baixa o `adsbygoogle.js` quando o primeiro bloco se aproxima da tela.
+- `src/ads-config.js` — configuração única: publisher ID, blocos e liga/desliga.
+  Daqui saem a meta de verificação, o `/ads.txt` e os blocos de todas as páginas.
+- `src/ads-loader.js` — mostra o aviso de cookies; depois da resposta, reserva o
+  espaço (evita salto de layout), mas só baixa o `adsbygoogle.js` quando o
+  primeiro bloco se aproxima da tela.
   Se o bloco não for preenchido em 4s (bloqueador, inventário vazio), o espaço
   reservado é devolvido ao conteúdo. Mesmo padrão do lazy-load do Turnstile em
   `src/contact-form.js`.
 - `src/ads.js` — ponto de entrada da home.
 - `scripts/generate-pages.mjs` — injeta o mesmo carregador inline nas páginas
-  mensais, que não carregam bundle.
+  mensais e jurídicas, que não carregam bundle, e gera o `/ads.txt`.
