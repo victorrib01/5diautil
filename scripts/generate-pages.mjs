@@ -11,6 +11,8 @@ import { fileURLToPath } from 'node:url';
 import { calculateBusinessDay, firstBusinessDays, getCarnivalTuesday, months } from '../src/business-days.js';
 import { ADSENSE, ADSENSE_PLACEHOLDER_ID } from '../src/ads-config.js';
 import { getBuildDate, monthSlug, yearsToPublish } from './build-context.mjs';
+import { readStyle } from './home-content.mjs';
+import { answerHtml, calendarHtml, countHtml, countMonth, holidaysHtml as holidaysListHtml, sheetHtml, weekdayName } from '../src/folhinha.js';
 
 const BUILD = getBuildDate();
 const YEARS = yearsToPublish(BUILD);
@@ -72,71 +74,32 @@ const pages = YEARS.flatMap((year) =>
   })
 );
 
-const CSS = `
-:root{--verde-900:#08432d;--verde-800:#0b5d3f;--verde-700:#0e6e4b;--verde-claro:#eaf3ee;--foco:#f59e0b;--fundo:#f4f6f5;--cartao:#fff;--borda:#dfe5e2;--tinta:#1e2a24;--tinta-suave:#57655e;--rosa-feriado:#fdecec;--vermelho-feriado:#b42318;--raio:14px}
-*{box-sizing:border-box}
-html{font-size:112.5%;-webkit-text-size-adjust:100%}
-body{font-family:"Inter","Segoe UI",system-ui,sans-serif;background:var(--fundo);color:var(--tinta);margin:0;min-height:100vh;line-height:1.55}
-body::before{content:"";display:block;height:4px;background:var(--verde-800)}
-.page{max-width:34rem;margin:0 auto;padding:1.5rem 1rem 3rem}
-:focus-visible{outline:3px solid var(--foco);outline-offset:2px;border-radius:8px}
-.brand{display:flex;align-items:center;gap:.85rem;margin-bottom:.9rem}
-.brand a{display:flex;align-items:center;gap:.85rem;text-decoration:none;color:inherit}
-.brand-name{margin:0;font-size:.78rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--verde-700)}
-.page-title{margin:0 0 .6rem;font-size:1.45rem;font-weight:800;line-height:1.25;letter-spacing:-.01em}
-.intro{font-size:.98rem;color:var(--tinta-suave);margin:0 0 1.4rem}
-.card{background:var(--cartao);border:1px solid var(--borda);border-radius:var(--raio);padding:1.4rem 1.3rem;box-shadow:0 1px 3px rgba(15,40,30,.05);margin-bottom:1rem}
-.card h2{font-size:1.1rem;font-weight:700;margin:0 0 .6rem}
-.answer-card{background:var(--verde-800);border-radius:16px;padding:1.7rem 1.3rem 1.5rem;margin-bottom:1rem;text-align:center;color:#fff;box-shadow:0 2px 8px rgba(8,67,45,.2)}
-.answer-label{margin:0 0 .4rem;font-size:1.1rem;font-weight:600;color:#cfe6da}
-.big-date{font-size:clamp(4.5rem,24vw,6.5rem);font-weight:800;line-height:1;margin:0;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
-.weekday{font-size:1.45rem;font-weight:700;margin-top:.35rem}
-.full-date{font-size:1rem;font-weight:600;color:#b9d8c9;margin-top:.15rem}
-.card p{font-size:.98rem;color:var(--tinta-suave);margin:0 0 1rem}
-.card p:last-child{margin-bottom:0}
-table{width:100%;border-collapse:collapse;font-size:.98rem}
-th,td{text-align:left;padding:.5rem .6rem;border-bottom:1px solid var(--borda)}
-thead th{font-size:.8rem;text-transform:uppercase;letter-spacing:.05em;color:var(--tinta-suave)}
-tbody th{font-weight:600}
-tbody tr:last-child th,tbody tr:last-child td{border-bottom:none}
-td{font-variant-numeric:tabular-nums}
-tr.destaque th,tr.destaque td{background:var(--verde-claro);font-weight:700}
-.holiday-item{display:flex;justify-content:space-between;align-items:center;gap:.75rem;padding:.55rem 0;font-size:1rem}
-.holiday-item+.holiday-item{border-top:1px solid var(--borda)}
-.holiday-date{flex-shrink:0;background:var(--rosa-feriado);color:var(--vermelho-feriado);font-weight:700;padding:.2rem .65rem;border-radius:999px;font-size:.9rem;font-variant-numeric:tabular-nums}
-.faq details{border-bottom:1px solid var(--borda)}
-.faq details:last-of-type{border-bottom:none}
-.faq summary{cursor:pointer;font-size:1rem;font-weight:700;padding:.75rem .2rem}
-.faq p{margin:.1rem 0 .9rem;font-size:.98rem;color:var(--tinta-suave)}
-.nav-links{display:grid;gap:.6rem}
-.nav-links a{display:block;background:#fff;border:1.5px solid var(--borda);border-radius:12px;min-height:52px;padding:.75rem 1rem;text-decoration:none;color:var(--verde-800);font-weight:700;font-size:1rem}
-.nav-links a:hover{background:var(--verde-claro);border-color:var(--verde-700)}
-.cta{display:block;text-align:center;background:var(--verde-800);color:#fff;border-radius:12px;min-height:58px;padding:.95rem 1rem;text-decoration:none;font-weight:700;font-size:1.1rem;margin-bottom:1rem}
-.cta:hover{background:var(--verde-900)}
-.footer{text-align:center;font-size:.88rem;color:var(--tinta-suave);padding-top:.5rem}
-.footer a{color:var(--verde-700);text-decoration:none;font-weight:700}
-.footer a:hover{text-decoration:underline}
-.footer-funding{margin:0 0 .35rem}
-.result-note{font-size:.9rem;color:#cfe6da;margin:.9rem 0 0;line-height:1.4}
-.result-note a{color:#fff;text-decoration:underline}
-.ad-slot{display:none;margin:2.25rem 0}
-.ad-slot.ad-slot--on{display:block;min-height:300px}
-.ad-slot.ad-slot--empty{display:none;min-height:0;margin:0}
-.ad-label{display:block;font-size:.72rem;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:var(--tinta-suave);text-align:center;margin-bottom:.4rem}
-@media(min-width:40rem){.ad-slot.ad-slot--on{min-height:270px}}
-.legal h2{font-size:1.1rem;font-weight:700;margin:1.8rem 0 .6rem}
-.legal h2:first-of-type{margin-top:0}
-.legal p,.legal li{font-size:.98rem;color:var(--tinta-suave);margin:0 0 .9rem}
-.legal li{margin-bottom:.5rem}
-.legal ul,.legal ol{padding-left:1.2rem;margin:0 0 .9rem}
-.legal strong{color:var(--tinta)}
-.legal a{color:var(--verde-700);font-weight:600}
-.legal .updated{font-size:.88rem;margin-bottom:1.6rem}
-.legal table{margin-bottom:1rem}
-.legal th,.legal td{vertical-align:top;font-size:.9rem}
-`.trim();
+// O mesmo CSS da home (src/estilo.css), sem comentários e quebras de linha.
+const CSS = readStyle().replace(/\/\*[\s\S]*?\*\//g, '').replace(/\n\s*/g, '').trim();
 
-const LOGO = '<svg viewBox="0 0 48 48" width="44" height="44" role="img" aria-label="Logotipo 5º Dia Útil"><rect x="3" y="6" width="42" height="39" rx="9" fill="#0b5d3f"/><path d="M3 15 h42 v3 H3 z" fill="#08432d"/><rect x="3" y="6" width="42" height="9" rx="4.5" fill="#08432d"/><rect x="12" y="2" width="5" height="9" rx="2.5" fill="#08432d"/><rect x="31" y="2" width="5" height="9" rx="2.5" fill="#08432d"/><text x="24" y="38" font-size="18" font-weight="800" text-anchor="middle" fill="#ffffff" font-family="Inter, sans-serif">5º</text></svg>';
+// As letras ficam hospedadas junto (public/fontes); o preload evita a troca de
+// letra visível quando a página abre.
+const FONTES = `<link rel="preload" href="/fontes/atkinson.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fontes/barlow-800.woff2" as="font" type="font/woff2" crossorigin />`;
+
+// Topo igual ao da home. O nome do site vai em texto no link; o desenho é enfeite.
+const TOPO = `<header class="topo">
+      <a class="marca" href="/">
+        <svg viewBox="0 0 48 48" width="44" height="44" aria-hidden="true"><rect x="3" y="6" width="42" height="39" rx="7" fill="#0b5d3f"/><rect x="3" y="6" width="42" height="10" rx="5" fill="#08432d"/><rect x="3" y="12" width="42" height="4" fill="#08432d"/><rect x="12" y="2" width="5" height="9" rx="2.5" fill="#08432d"/><rect x="31" y="2" width="5" height="9" rx="2.5" fill="#08432d"/><text x="24" y="39" font-size="20" font-weight="800" text-anchor="middle" fill="#ffffff" font-family="Barlow Condensed, Arial Narrow, sans-serif">5º</text></svg>
+        5º Dia Útil
+      </a>
+      <nav aria-label="Atalhos do site">
+        <a href="/">Calculadora</a>
+        <a href="/#ano">Tabela do ano</a>
+        <a href="/#duvidas">Dúvidas</a>
+      </nav>
+    </header>`;
+
+const ICONE_OUVIR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5z" fill="currentColor" stroke="none"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>';
+
+// "Ouvir a resposta" sem carregar o JavaScript da calculadora. O botão só
+// aparece se o aparelho sabe falar.
+const ouvirScript = (texto) => `<script>(function(){var b=document.getElementById('speakBtn');if(!b||!('speechSynthesis' in window))return;b.classList.remove('hidden');b.addEventListener('click',function(){speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(${JSON.stringify(texto).replace(/</g, '\\u003c')});u.lang='pt-BR';u.rate=0.9;speechSynthesis.speak(u)})})()</script>`;
 
 // Bloco de anúncio. O rótulo "Publicidade" é o único permitido pelas políticas
 // de posicionamento do Google (junto de "Links Patrocinados") e também atende à
@@ -160,14 +123,14 @@ const ADS_SCRIPT = ADSENSE.enabled
 // Declaração factual de como o site se mantém. Sem verbo dirigido ao leitor e
 // longe dos blocos de anúncio, pelo mesmo motivo acima.
 const FOOTER = `<footer class="footer" role="contentinfo">
-        <p class="footer-funding">Site gratuito, mantido pela publicidade exibida nas páginas.</p>
-        <a href="/privacidade/">Privacidade</a>
-        &middot;
-        <a href="/termos/">Termos de uso</a>
-        &middot;
-        Desenvolvido por
-        <a href="https://www.victorrib.com.br" target="_blank" rel="noopener noreferrer">Victor Ribeiro</a>
-      </footer>`;
+      <p class="footer-funding">Site gratuito, mantido pela publicidade exibida nas páginas.</p>
+      <a href="/privacidade/">Privacidade</a>
+      &middot;
+      <a href="/termos/">Termos de uso</a>
+      &middot;
+      Desenvolvido por
+      <a href="https://www.victorrib.com.br" target="_blank" rel="noopener noreferrer">Victor Ribeiro</a>
+    </footer>`;
 
 function renderPage(page, index) {
   const { year, monthName, monthLower, slug, date, holidays, firstFive, others } = page;
@@ -242,9 +205,8 @@ function renderPage(page, index) {
   const title = `5º Dia Útil de ${monthName} de ${year}: ${dd}/${mm} (${weekday})`;
   const description = `O 5º dia útil de ${monthLower} de ${year} cai na ${weekday}, dia ${date.getDate()}. Veja também o 1º, 10º e 15º dia útil, os feriados nacionais do mês e quando o pagamento cai.`;
 
-  const holidaysHtml = holidays.length
-    ? holidays.map((h) => `<div class="holiday-item"><span>${h.name}</span><span class="holiday-date">${pad2(h.d)}/${pad2(h.m + 1)}</span></div>`).join('\n          ')
-    : `<p>${monthName} de ${year} não tem feriado nacional.</p>`;
+  const conta = countMonth(year, page.month, 5);
+  const fala = `O 5º dia útil de ${monthLower} de ${year} é ${weekdayName(date)}, dia ${date.getDate()}.`;
 
   const othersRows = [
     { target: 1, label: '1º dia útil', date: others[0].date },
@@ -253,13 +215,19 @@ function renderPage(page, index) {
     { target: 15, label: '15º dia útil', date: others[2].date },
   ]
     .map((r) => `<tr${r.destaque ? ' class="destaque"' : ''}><th scope="row">${r.label}</th><td>${pad2(r.date.getDate())}/${pad2(r.date.getMonth() + 1)}/${year}</td><td>${weekdayOf(r.date)}</td></tr>`)
-    .join('\n              ');
+    .join('\n                ');
 
   const navLinks = [
     prev && `<a href="/${prev.slug}/">Mês anterior: ${prev.monthLower} de ${prev.year}</a>`,
     next && `<a href="/${next.slug}/">Próximo mês: ${next.monthLower} de ${next.year}</a>`,
     sameMonthOtherYear && `<a href="/${sameMonthOtherYear.slug}/">${monthName} de ${sameMonthOtherYear.year}</a>`,
-  ].filter(Boolean).join('\n          ');
+  ].filter(Boolean).join('\n            ');
+
+  // Botões de mês, como na folhinha da home (só quando a página existe).
+  const mesesBtns = [
+    prev && `<a class="btn" href="/${prev.slug}/"><span class="sr-only">Mês anterior:</span><span aria-hidden="true">‹</span> ${prev.monthName}</a>`,
+    next && `<a class="btn" href="/${next.slug}/"><span class="sr-only">Próximo mês:</span>${next.monthName} <span aria-hidden="true">›</span></a>`,
+  ].filter(Boolean).join('\n            ');
 
   return `<!DOCTYPE html>
 <html lang="pt-BR">
@@ -272,10 +240,8 @@ function renderPage(page, index) {
     <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
     <meta name="google-adsense-account" content="${ADSENSE.publisherId}" />
     <link rel="canonical" href="${SITE}/${slug}/" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet" />
-    <meta name="theme-color" content="#0b5d3f" />
+    ${FONTES}
+    <meta name="theme-color" content="#ece6d9" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="icon" href="/favicon-192.png" type="image/png" sizes="192x192" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
@@ -295,72 +261,107 @@ function renderPage(page, index) {
     <script type="application/ld+json">${JSON.stringify(breadcrumbSchema)}</script>
   </head>
   <body>
-    <main class="page">
-      <header class="brand">
-        <a href="/">
-          ${LOGO}
-          <span class="brand-name">5º Dia Útil</span>
-        </a>
-      </header>
-      <h1 class="page-title">5º dia útil de ${monthLower} de ${year}</h1>
+    <a class="pular" href="#resposta">Pular para a resposta</a>
+    ${TOPO}
 
-      <p class="intro">Data já calculada descontando fins de semana e todos os <strong>feriados nacionais</strong> (feriados estaduais e municipais não entram no cálculo). É a referência mais comum para o <strong>dia do pagamento</strong>.</p>
+    <main>
+      <section class="capa" aria-labelledby="titulo">
+        <h1 class="titulo titulo-mes" id="titulo">5º dia útil de ${monthLower} de ${year}</h1>
 
-      <section class="answer-card" aria-label="Resultado">
-        <p class="answer-label">O 5º dia útil de ${monthLower} de ${year} é:</p>
-        <p class="big-date">${date.getDate()}</p>
-        <p class="weekday">${weekday.charAt(0).toUpperCase()}${weekday.slice(1)}</p>
-        <p class="full-date">${fullDate(date)}</p>
-        <p class="result-note">Cálculo baseado nos feriados nacionais. Confirme a data com seu empregador ou banco. <a href="/termos/">Termos de uso</a>.</p>
-      </section>
+        <figure class="folhinha" aria-hidden="true">
+          <div class="prego"></div>
+          <div class="cartao">
+            <div class="cartao-nome">5º DIA ÚTIL</div>
+            <div class="cartao-sub">a folhinha do pagamento</div>
+            <div class="bloco">
+              <div class="cola"></div>
+              <div class="toco"></div>
+              <div class="folha">${sheetHtml(conta)}</div>
+            </div>
+          </div>
+        </figure>
 
-      <a class="cta" href="/">Calcular outro mês na calculadora</a>
+        <div class="resposta" id="resposta" tabindex="-1">
+          <p class="resp">${answerHtml(conta)}</p>
+        </div>
 
-      <section class="card" aria-label="Contagem dos dias úteis">
-        <h2>Como chegamos nessa data</h2>
-        <p>Os cinco primeiros dias úteis de ${monthLower} de ${year} são os dias <strong>${listPt(firstFive)}</strong>. Contam-se apenas os dias de segunda a sexta-feira que não são feriado nacional — feriados estaduais e municipais não são considerados.${pushNote}${carnivalNote}</p>
-        <p>Pela <strong>CLT (artigo 459, §1º)</strong>, o salário do mês trabalhado deve ser pago até o 5º dia útil do mês seguinte — por isso tantas empresas pagam exatamente nesta data.</p>
-      </section>
+        <div class="acoes">
+          <button type="button" class="btn btn-verde hidden" id="speakBtn">${ICONE_OUVIR}<span>Ouvir a resposta</span></button>
+          <div class="meses">
+            ${mesesBtns}
+          </div>
+          <p class="nota">Já tira fins de semana e feriados nacionais. Confirme a data com seu empregador ou banco (<a href="/termos/">termos de uso</a>).<br /><a href="/">Incluir os feriados do meu estado na calculadora</a></p>
+        </div>
 
-      <section class="card" aria-label="Outros dias úteis do mês">
-        <h2>1º, 10º e 15º dia útil de ${monthLower} de ${year}</h2>
-        <div style="overflow-x:auto">
-          <table>
-            <thead>
-              <tr><th scope="col">Referência</th><th scope="col">Data</th><th scope="col">Dia da semana</th></tr>
-            </thead>
-            <tbody>
-              ${othersRows}
-            </tbody>
-          </table>
+        <div class="chao" aria-labelledby="contagemTitulo">
+          <div class="chao-topo">
+            <div>
+              <h2 id="contagemTitulo">Como a conta foi feita</h2>
+              <p>Cada folha é um dia. Sábado, domingo e feriado não contam.</p>
+            </div>
+          </div>
+          <ol class="contagem">${countHtml(conta)}</ol>
         </div>
       </section>
 
-      ${adSlot('inContent')}
+      <div class="conteudo">
+        <section class="papel" aria-labelledby="porqueTitulo">
+          <h2 id="porqueTitulo">Por que cai nesse dia</h2>
+          <p>Os cinco primeiros dias úteis de ${monthLower} de ${year} são os dias <strong>${listPt(firstFive)}</strong>. Contam só os dias de segunda a sexta-feira que não são feriado nacional; feriados estaduais e municipais não entram nesta página.${pushNote}${carnivalNote}</p>
+          <p>Pela <strong>CLT (artigo 459, §1º)</strong>, o salário do mês trabalhado deve ser pago até o 5º dia útil do mês seguinte. Por isso tantas empresas pagam exatamente nesta data.</p>
+        </section>
 
-      <section class="card" aria-label="Feriados do mês">
-        <h2>Feriados em ${monthLower} de ${year}</h2>
-        ${holidaysHtml}
-        <p>Somente feriados nacionais entram no cálculo desta página. Na <a href="/">calculadora</a> você pode incluir os feriados do seu estado e da capital.</p>
-      </section>
+        <section class="papel" id="calendario" aria-labelledby="calTitulo">
+          <h2 id="calTitulo">O mês inteiro</h2>
+          ${calendarHtml(conta)}
+          <ul class="legenda">
+            <li><i class="l-pag" aria-hidden="true">${date.getDate()}</i> Dia do pagamento</li>
+            <li><i class="l-fer" aria-hidden="true">1</i> Feriado</li>
+            <li><i class="l-fds" aria-hidden="true">6</i> Sábado e domingo</li>
+          </ul>
+        </section>
 
-      ${adSlot('afterInfo')}
+        <section class="papel" aria-labelledby="outrosTitulo">
+          <h2 id="outrosTitulo">1º, 10º e 15º dia útil de ${monthLower} de ${year}</h2>
+          <div class="table-wrap">
+            <table class="dates-table">
+              <thead>
+                <tr><th scope="col">Referência</th><th scope="col">Data</th><th scope="col">Dia da semana</th></tr>
+              </thead>
+              <tbody>
+                ${othersRows}
+              </tbody>
+            </table>
+          </div>
+        </section>
 
-      <section class="card faq" aria-labelledby="faqTitle">
-        <h2 id="faqTitle">Perguntas frequentes</h2>
-        ${faq.map(({ q, a }) => `<details>\n          <summary>${q}</summary>\n          <p>${a}</p>\n        </details>`).join('\n        ')}
-      </section>
+        ${adSlot('inContent')}
 
-      <nav class="card" aria-label="Outros meses">
-        <h2>Ver outros meses</h2>
-        <div class="nav-links">
-          ${navLinks}
-          <a href="/">Tabela completa e calculadora do 5º dia útil</a>
-        </div>
-      </nav>
+        <section class="papel" aria-labelledby="ferTitulo">
+          <h2 id="ferTitulo">Feriados em ${monthLower} de ${year}</h2>
+          ${holidaysListHtml(conta)}
+          <p class="apoio">Só os feriados nacionais entram na conta desta página. Na <a href="/">calculadora</a> dá para incluir os feriados do seu estado e da capital.</p>
+        </section>
 
-      ${FOOTER}
+        ${adSlot('afterInfo')}
+
+        <section class="papel faq" aria-labelledby="faqTitle">
+          <h2 id="faqTitle">Perguntas frequentes</h2>
+          ${faq.map(({ q, a }) => `<details>\n            <summary>${q}</summary>\n            <p>${a}</p>\n          </details>`).join('\n          ')}
+        </section>
+
+        <nav class="papel" aria-labelledby="outrosMesesTitulo">
+          <h2 id="outrosMesesTitulo">Ver outros meses</h2>
+          <div class="nav-links">
+            ${navLinks}
+            <a href="/">Tabela completa e calculadora do 5º dia útil</a>
+          </div>
+        </nav>
+      </div>
     </main>
+
+    ${FOOTER}
+    ${ouvirScript(fala)}
     ${ADS_SCRIPT}
   </body>
 </html>
@@ -380,31 +381,23 @@ function renderLegalPage({ slug, title, description, h1, bodyHtml }) {
     <meta name="robots" content="index, follow" />
     <meta name="google-adsense-account" content="${ADSENSE.publisherId}" />
     <link rel="canonical" href="${SITE}/${slug}/" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet" />
-    <meta name="theme-color" content="#0b5d3f" />
+    ${FONTES}
+    <meta name="theme-color" content="#ece6d9" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="icon" href="/favicon-192.png" type="image/png" sizes="192x192" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <style>${CSS}</style>
   </head>
   <body>
-    <main class="page">
-      <header class="brand">
-        <a href="/">
-          ${LOGO}
-          <span class="brand-name">5º Dia Útil</span>
-        </a>
-      </header>
-      <h1 class="page-title">${h1}</h1>
-
-      <section class="card legal">
+    <a class="pular" href="#conteudo">Pular para o texto</a>
+    ${TOPO}
+    <main class="pagina-texto" id="conteudo" tabindex="-1">
+      <h1>${h1}</h1>
+      <section class="papel legal">
         ${bodyHtml}
       </section>
-
-      ${FOOTER}
     </main>
+    ${FOOTER}
     ${ADS_SCRIPT}
   </body>
 </html>
@@ -422,7 +415,7 @@ const PRIVACIDADE = `
         <p>O 5º Dia Útil é gratuito e não cobra nada de quem usa. Os custos de domínio, hospedagem e manutenção são cobertos pela publicidade exibida nas páginas — é o que permite manter a calculadora no ar e atualizada a cada ano. Os anúncios são servidos pelo Google e aparecem sempre identificados com o rótulo "Publicidade".</p>
 
         <h2>Quais dados são tratados</h2>
-        <div style="overflow-x:auto">
+        <div class="table-wrap" tabindex="0" role="region" aria-label="Tabela dos dados tratados (no celular, deslize para o lado)">
           <table>
             <thead>
               <tr><th scope="col">Dado</th><th scope="col">Para quê</th><th scope="col">Base legal</th><th scope="col">Por quanto tempo</th></tr>

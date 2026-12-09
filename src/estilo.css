@@ -1,0 +1,279 @@
+/* Estilo do site inteiro: a home (via o marcador ESTILO de scripts/home-content.mjs)
+   e as páginas geradas (scripts/generate-pages.mjs) recebem este arquivo inline.
+   Público: idosos e pessoas com deficiência. Regras: letra de 18 px para cima,
+   contraste alto, nada dito só pela cor, alvos de toque grandes, animação só
+   quando a pessoa mexe e nenhuma com "reduzir movimento". */
+
+@font-face{font-family:"Atkinson Hyperlegible Next";src:url(/fontes/atkinson.woff2) format("woff2");font-weight:200 800;font-style:normal;font-display:swap}
+@font-face{font-family:"Barlow Condensed";src:url(/fontes/barlow-700.woff2) format("woff2");font-weight:700;font-style:normal;font-display:swap}
+@font-face{font-family:"Barlow Condensed";src:url(/fontes/barlow-800.woff2) format("woff2");font-weight:800;font-style:normal;font-display:swap}
+
+:root{
+  --parede:#ece6d9;--papel:#fffdf8;--tinta:#191714;--tinta-2:#47423a;--verm:#9c1b12;
+  --verde:#0b5d3f;--verde-esc:#08432d;--verde-claro:#e3efe8;--borda:#d6ccb8;--foco:#1d4ed8;
+  --texto:"Atkinson Hyperlegible Next","Segoe UI",system-ui,-apple-system,sans-serif;
+  --num:"Barlow Condensed","Arial Narrow","Roboto Condensed",sans-serif;
+}
+*{box-sizing:border-box}
+html{font-size:112.5%;-webkit-text-size-adjust:100%;scroll-padding-top:16px}
+body{margin:0;font-family:var(--texto);line-height:1.55;color:var(--tinta);background-color:var(--parede);
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .4 0 0 0 0 .3 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E")}
+img,svg{max-width:100%}
+a{color:var(--verde-esc);text-underline-offset:.2em;text-decoration-thickness:2px}
+a:hover{color:var(--tinta)}
+:focus-visible{outline:4px solid var(--foco);outline-offset:3px;border-radius:6px}
+button{font:inherit;cursor:pointer;color:inherit}
+button:disabled{cursor:not-allowed;opacity:.45}
+.hidden{display:none!important}
+/* Sem JavaScript, somem os botões que dependem dele; a resposta já vem escrita. */
+html:not(.js) #speakBtn,html:not(.js) .meses,html:not(.js) .lista-mes,html:not(.js) #btnContar,html:not(.js) #outroDia,html:not(.js) #regiao,html:not(.js) .nota a[href="#regiao"]{display:none!important}
+.sr-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.pular{position:absolute;left:12px;top:-200px;z-index:50;background:var(--tinta);color:#fff;padding:12px 18px;border-radius:8px;font-weight:700}
+.pular:focus{top:12px;color:#fff}
+
+/* topo */
+.topo{max-width:1248px;margin:0 auto;padding:18px 24px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.marca{display:flex;align-items:center;gap:12px;font-weight:800;font-size:1.3rem;color:var(--tinta);text-decoration:none;min-height:48px}
+.marca svg{width:44px;height:44px;flex:none}
+.topo nav{display:flex;gap:6px 26px;flex-wrap:wrap}
+.topo nav a{color:var(--tinta);font-weight:700;font-size:1.05rem;padding:10px 2px}
+
+/* botões */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:60px;padding:0 24px;border-radius:12px;border:2px solid var(--tinta);background:transparent;font-weight:700;font-size:1.15rem;line-height:1.2;text-decoration:none;color:var(--tinta)}
+.btn:hover:not(:disabled){background:#fffdf8aa}
+.btn-verde{background:var(--verde);border-color:var(--verde);color:#fff}
+.btn-verde:hover:not(:disabled){background:var(--verde-esc);color:#fff}
+.btn svg{width:26px;height:26px;flex:none}
+.link-btn{background:none;border:0;padding:10px 0;font-weight:700;font-size:1.05rem;text-decoration:underline;text-underline-offset:.2em;text-decoration-thickness:2px;color:var(--verde-esc);min-height:48px}
+
+/* capa: pergunta, folhinha e resposta */
+.capa{max-width:1248px;margin:0 auto;padding:4px 24px 40px;display:grid;grid-template-columns:minmax(0,1fr) 420px;column-gap:72px;
+  grid-template-areas:"titulo folhinha" "resposta folhinha" "acoes folhinha" "chao chao";grid-template-rows:auto auto 1fr auto}
+.titulo{grid-area:titulo;margin:56px 0 0;font-size:clamp(2.1rem,1.1rem + 3.6vw,4rem);line-height:1.04;letter-spacing:-.015em;font-weight:800}
+.titulo-mes{font-size:clamp(2rem,1.2rem + 2.4vw,3.3rem)}
+.titulo small{display:block;font-size:.36em;letter-spacing:0;margin-top:.5em;font-weight:700;color:var(--tinta-2)}
+.resposta{grid-area:resposta}
+.resp{font-size:clamp(1.3rem,1.05rem + 1vw,1.65rem);line-height:1.35;margin:22px 0 0;max-width:30ch}
+.resp strong{font-weight:800}
+.regressiva{margin:12px 0 0;font-size:1.15rem;font-weight:700}
+.nota-regiao{margin:8px 0 0;font-size:1rem;color:var(--tinta-2)}
+.acoes{grid-area:acoes;padding-top:28px}
+.meses{display:flex;gap:14px;margin-top:14px;flex-wrap:wrap}
+.meses .btn{min-width:10rem}
+.lista-mes{margin-top:8px}
+.lista-mes summary{cursor:pointer;font-weight:700;font-size:1.05rem;text-decoration:underline;text-underline-offset:.2em;text-decoration-thickness:2px;padding:12px 0;min-height:48px;color:var(--verde-esc);width:fit-content}
+.lista-mes .campos{display:flex;gap:14px;flex-wrap:wrap;padding:6px 0 4px}
+.lista-mes label,.campo label{display:block;font-weight:700;margin-bottom:6px}
+select{font:inherit;font-size:1.1rem;min-height:56px;padding:0 14px;border:2px solid var(--tinta);border-radius:10px;background:var(--papel);color:var(--tinta);min-width:11rem;max-width:100%}
+.nota{margin:18px 0 0;font-size:1.05rem}
+.nota a{font-weight:700}
+
+/* a folhinha */
+.folhinha{grid-area:folhinha;align-self:start;position:relative;margin:64px 0 0;width:420px;container-type:inline-size}
+.prego{position:absolute;left:50%;top:-14px;width:22px;height:22px;margin-left:-11px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#a39d92,#3d3a35 70%);box-shadow:2px 3px 4px #0004;z-index:3}
+.cartao{position:relative;background:var(--verde);border-radius:6px;padding:30px 26px 26px;box-shadow:0 24px 40px -22px #0007}
+.cartao-nome{text-align:center;color:#f4ecd6;font:800 44px/1 var(--num);letter-spacing:.04em;font-size:10.5cqw}
+.cartao-sub{text-align:center;color:#fff;font-size:18px;margin:8px 0 20px}
+.bloco{position:relative;background:var(--papel);box-shadow:0 3px 0 #ebe5d6,0 6px 0 #ddd5c3,0 9px 0 #d1c8b4,0 12px 18px -6px #0005}
+.cola{height:10px;background:#2b2824}
+.toco{height:14px;background:#f3eee2;clip-path:polygon(0 0,100% 0,100% 55%,96% 100%,92% 50%,87% 95%,82% 45%,78% 90%,73% 55%,68% 100%,63% 50%,58% 85%,53% 45%,48% 95%,43% 55%,38% 100%,33% 45%,28% 90%,23% 50%,18% 100%,13% 55%,8% 90%,4% 45%,0 80%)}
+.folha{position:relative;padding:0 24px 112px;background:var(--papel)}
+.folha-mes{display:flex;justify-content:space-between;font:700 30px/1 var(--num);letter-spacing:.05em;padding:14px 0 12px;border-bottom:3px solid var(--tinta)}
+.folha-dia{font:800 300px/.86 var(--num);font-size:71cqw;text-align:center;margin-top:20px;letter-spacing:-.02em;font-variant-numeric:lining-nums}
+.folha-semana{text-align:center;font:700 44px/1 var(--num);font-size:10.4cqw;letter-spacing:.04em;margin-top:6px}
+.carimbo{position:absolute;right:-36px;bottom:16px;transform:rotate(-5deg);border:5px solid var(--verde);border-radius:10px;color:var(--verde);padding:8px 16px 10px;text-align:center;font:700 24px/1 var(--num);letter-spacing:.06em;background:var(--papel)}
+.carimbo b{display:block;font-size:40px;font-weight:800}
+.folha.vazia{min-height:300px}
+/* folha arrancada (troca de mês e contagem) */
+.folha-voa{position:absolute;left:0;right:0;z-index:4;pointer-events:none;transform-origin:50% 0;animation:arranca .62s cubic-bezier(.45,0,.8,.4) forwards}
+.folha-voa .carimbo{display:none}
+@keyframes arranca{0%{transform:none}25%{transform:rotate(-3deg) translateY(6px)}100%{transform:translate(-60px,115%) rotate(-22deg);opacity:0}}
+.folha-desce{animation:desce .42s ease-out}
+@keyframes desce{from{transform:translateY(-24px);opacity:0}to{transform:none;opacity:1}}
+.folha.de-dia .carimbo{display:none}
+.folha-tag{position:absolute;left:0;right:0;bottom:34px;text-align:center;font:800 26px/1 var(--num);letter-spacing:.05em;color:var(--verde)}
+.folha.de-dia.nao .folha-tag{color:var(--verm)}
+.folha.de-dia.nao .folha-dia,.folha.de-dia.nao .folha-semana{color:var(--verm)}
+
+/* chão: as folhas arrancadas, uma por dia */
+.chao{grid-area:chao;margin-top:56px}
+.chao-topo{display:flex;align-items:end;justify-content:space-between;gap:12px 24px;flex-wrap:wrap}
+.chao h2{margin:0;font-size:1.5rem;line-height:1.2}
+.chao-topo p{margin:6px 0 0;font-size:1.05rem}
+.contagem{list-style:none;margin:0;padding:34px 0 0;display:flex;flex-wrap:wrap;gap:34px 18px}
+.f{width:100px;position:relative;text-align:center}
+.f-vis{display:block;background:var(--papel);box-shadow:0 8px 14px -8px #0006;padding:0 0 10px}
+.f-vis::before{content:"";display:block;height:8px;background:#f3eee2;clip-path:polygon(0 0,100% 0,100% 60%,90% 100%,80% 40%,70% 90%,60% 50%,50% 100%,40% 40%,30% 90%,20% 50%,10% 100%,0 60%)}
+.f:nth-child(4n+1){transform:rotate(-3deg)}
+.f:nth-child(4n+2){transform:rotate(2.5deg) translateY(-4px)}
+.f:nth-child(4n+3){transform:rotate(-1.5deg)}
+.f:nth-child(4n){transform:rotate(3deg) translateY(-2px)}
+.f-m{display:block;font:700 16px/1 var(--num);letter-spacing:.06em;border-bottom:2px solid currentColor;margin:4px 12px 0;padding-bottom:4px}
+.f-d{display:block;font:800 62px/.95 var(--num);margin-top:4px}
+.f-s{display:block;font:700 18px/1 var(--num);letter-spacing:.04em}
+.f-x{display:block;font-size:16px;font-weight:700;margin-top:6px;line-height:1.15;padding:0 4px}
+.f-nao{color:var(--verm)}
+.f-o{position:absolute;right:-14px;top:-26px;width:44px;height:44px;border-radius:50%;background:var(--verde);color:#fff;display:grid;place-items:center;font:800 22px/1 var(--num);box-shadow:0 0 0 3px var(--parede)}
+.f-pag .f-vis{box-shadow:0 0 0 4px var(--verde),0 8px 14px -8px #0006}
+.f-pag .f-x{color:var(--verde);text-transform:uppercase;font-family:var(--num);font-size:18px;letter-spacing:.04em}
+.f.entra{animation:cai .4s ease-out both}
+@keyframes cai{from{opacity:0;translate:0 -40px}to{opacity:1;translate:0 0}}
+
+/* conteúdo abaixo da capa */
+.conteudo{max-width:48rem;margin:0 auto;padding:8px 20px 40px}
+.papel{background:var(--papel);border:1px solid var(--borda);border-radius:6px;box-shadow:0 10px 24px -20px #0007;padding:30px 28px;margin:0 0 24px}
+.papel>h2,.papel h2{font-size:1.55rem;line-height:1.2;margin:0 0 14px;font-weight:800}
+.papel h3{font-size:1.25rem;line-height:1.25;margin:26px 0 8px}
+.papel p{font-size:1.05rem;margin:0 0 14px}
+.papel p:last-child{margin-bottom:0}
+.papel .apoio{color:var(--tinta-2)}
+
+/* calendário */
+.cal{width:100%;border-collapse:separate;border-spacing:4px;table-layout:fixed}
+.cal caption{text-align:left;font:800 30px/1 var(--num);letter-spacing:.05em;text-transform:uppercase;padding:0 0 8px;margin:0 4px 6px;border-bottom:3px solid var(--tinta)}
+.cal th{font:700 20px/1 var(--num);color:var(--tinta-2);padding:8px 0}
+.cal td{text-align:center;height:54px;font:700 26px/1 var(--num);border-radius:10px;padding:0}
+.cal .fds .n,.cal .fer .n{color:var(--verm)}
+.cal .fer{box-shadow:inset 0 0 0 3px var(--verm)}
+.cal .pag .n{display:inline-grid;place-items:center;width:48px;height:48px;border-radius:50%;background:var(--verde);color:#fff}
+.cal .hoje .n{text-decoration:underline;text-decoration-thickness:4px;text-underline-offset:6px}
+.cal .pag.hoje .n{text-decoration:none;box-shadow:0 0 0 4px var(--papel),0 0 0 7px var(--tinta)}
+.legenda{list-style:none;margin:16px 0 0;padding:14px 0 0;border-top:1px solid var(--borda);display:flex;flex-wrap:wrap;gap:10px 26px;font-size:1rem}
+.legenda li{display:flex;align-items:center;gap:10px}
+.legenda i{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:8px;font:700 20px/1 var(--num);font-style:normal}
+.legenda .l-pag{background:var(--verde);color:#fff;border-radius:50%}
+.legenda .l-fer{box-shadow:inset 0 0 0 3px var(--verm);color:var(--verm)}
+.legenda .l-fds{color:var(--verm)}
+.legenda .l-hoje{text-decoration:underline;text-decoration-thickness:4px;text-underline-offset:5px}
+
+/* feriados do mês */
+.feriados{list-style:none;margin:0 0 14px;padding:0}
+.feriados li{display:flex;gap:16px;align-items:baseline;padding:12px 0;border-bottom:1px solid var(--borda);font-size:1.1rem}
+.fer-data{font:800 26px/1 var(--num);color:var(--verm);min-width:3.6rem}
+.sem-feriado{font-weight:700}
+
+/* escolhas: outro dia útil, estado, Carnaval */
+.chips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;border:0;padding:0;margin:0}
+.chip{min-height:60px;border:2px solid var(--tinta);background:var(--papel);border-radius:12px;font-weight:700;font-size:1.15rem;padding:8px 14px;line-height:1.25}
+.chip:hover{background:#f3eee2}
+.chip[aria-pressed="true"]{background:var(--verde);border-color:var(--verde);color:#fff}
+.chip[aria-pressed="true"]::before{content:"✓ ";content:"✓ " / ""}
+.toggle{display:block;width:100%;margin-top:14px;text-align:left}
+.campo{margin-top:6px}
+.campo select{width:100%}
+.aviso{border:3px solid var(--verde)}
+.aviso-botoes{display:flex;gap:12px;flex-wrap:wrap;margin-top:6px}
+
+/* tabela do ano */
+.table-wrap{overflow-x:auto}
+.table-wrap[tabindex]{border-radius:4px}
+.dates-table{width:100%;border-collapse:collapse;font-size:1.05rem}
+.dates-table th,.dates-table td{text-align:left;padding:12px 10px;border-bottom:1px solid var(--borda)}
+.dates-table thead th{font:700 18px/1.1 var(--num);letter-spacing:.06em;text-transform:uppercase;color:var(--tinta-2)}
+.dates-table tbody th{font-weight:700}
+.dates-table td{font-variant-numeric:tabular-nums}
+.dates-table a{font-weight:700}
+.dates-table .is-current th,.dates-table .is-current td,.dates-table .destaque th,.dates-table .destaque td{background:var(--verde-claro);font-weight:800}
+.dates-table .is-current th::after{content:" (este mês)";font-weight:700}
+.more-year{margin-top:10px}
+.more-year summary,.faq summary{cursor:pointer}
+.more-year summary{font-weight:700;font-size:1.05rem;padding:12px 0;color:var(--verde-esc);text-decoration:underline;text-underline-offset:.2em;text-decoration-thickness:2px;width:fit-content}
+
+/* perguntas */
+.faq details{border-top:1px solid var(--borda)}
+.faq summary{list-style:none;position:relative;font-weight:700;font-size:1.15rem;padding:16px 48px 16px 0;line-height:1.35}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"+";position:absolute;right:6px;top:50%;translate:0 -50%;font:800 34px/1 var(--num)}
+.faq details[open] summary::after{content:"−"}
+.faq details p{margin:0 0 18px}
+
+/* contato */
+.contact-form{display:grid;gap:16px}
+.contact-form label{display:block;font-weight:700;margin-bottom:6px}
+.contact-form input,.contact-form textarea{width:100%;font:inherit;font-size:1.05rem;padding:12px 14px;min-height:56px;border:2px solid var(--tinta-2);border-radius:10px;background:#fff;color:var(--tinta)}
+.contact-form textarea{min-height:130px;resize:vertical}
+.contact-form .honeypot{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.contact-form button[type="submit"]{min-height:60px;border-radius:12px;border:0;background:var(--verde);color:#fff;font-weight:700;font-size:1.15rem}
+.contact-form button[type="submit"]:hover:not(:disabled){background:var(--verde-esc)}
+.form-feedback{font-weight:700;font-size:1.05rem}
+.form-feedback.success{color:var(--verde)}
+.form-feedback.error{color:var(--verm)}
+.obrig{color:var(--verm)}
+
+/* rodapé */
+.footer{max-width:48rem;margin:0 auto;padding:8px 20px 48px;text-align:center;font-size:1rem;line-height:1.9}
+.footer a,.footer-cookies{font-weight:700;color:var(--verde-esc)}
+.footer-cookies{background:none;border:0;padding:6px 2px;text-decoration:underline;text-underline-offset:.2em;text-decoration-thickness:2px;font-size:1rem}
+.footer-funding{margin:0 0 6px}
+
+/* páginas de cada mês e jurídicas */
+.cta{margin-top:22px}
+.nav-links{display:grid;gap:12px}
+.nav-links a{display:flex;align-items:center;min-height:58px;padding:10px 18px;border:2px solid var(--tinta);border-radius:12px;background:var(--papel);color:var(--tinta);font-weight:700;font-size:1.08rem;text-decoration:none}
+.nav-links a:hover{background:#f3eee2}
+.legal h2{font-size:1.3rem;margin:28px 0 10px}
+.legal h2:first-of-type{margin-top:0}
+.legal p,.legal li{font-size:1.05rem;margin:0 0 12px}
+.legal ul,.legal ol{padding-left:1.3rem;margin:0 0 14px}
+.legal .updated{color:var(--tinta-2);margin-bottom:22px}
+.legal table{width:100%;border-collapse:collapse;margin-bottom:16px}
+.legal th,.legal td{vertical-align:top;text-align:left;padding:10px 8px;border-bottom:1px solid var(--borda);font-size:1rem}
+.pagina-texto{max-width:48rem;margin:0 auto;padding:12px 20px 0}
+.pagina-texto h1{font-size:clamp(2rem,1.4rem + 2vw,2.8rem);line-height:1.1;margin:24px 0 20px}
+
+/* anúncios (o carregador liga só os blocos que existem) */
+.ad-slot{display:none;margin:0 0 24px}
+.ad-slot.ad-slot--on{display:block;min-height:300px}
+.ad-slot.ad-slot--empty{display:none;min-height:0;margin:0}
+.ad-label{display:block;font-size:.85rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--tinta-2);text-align:center;margin-bottom:6px}
+
+/* celular e tablet */
+@media (max-width:860px){
+  .capa{grid-template-columns:minmax(0,1fr);grid-template-areas:"titulo" "folhinha" "resposta" "acoes" "chao";grid-template-rows:none;padding:0 20px 32px}
+  .titulo{margin-top:6px;font-size:clamp(2rem,1.2rem + 3.6vw,2.6rem)}
+  .titulo-mes{font-size:clamp(1.8rem,1.1rem + 3vw,2.3rem)}
+  .folhinha{width:min(256px,74vw);margin:28px auto 0}
+  .cartao{padding:18px 16px 16px}
+  .cartao-nome{font-size:27px;font-size:10.5cqw;margin-bottom:10px}
+  .cartao-sub{display:none}
+  .folha{padding:0 14px 64px}
+  .folha-mes{font-size:20px;padding:9px 0 7px}
+  .folha-dia{font-size:160px;font-size:62cqw;margin-top:10px}
+  .folha-semana{font-size:28px;font-size:11cqw}
+  .carimbo{right:-24px;bottom:8px;font-size:15px;border-width:4px;padding:4px 9px 5px}
+  .carimbo b{font-size:25px}
+  .folha-tag{font-size:20px;bottom:24px}
+  .resp{margin-top:22px;max-width:none}
+  .regressiva{font-size:1.05rem}
+  .acoes{padding-top:16px}
+  .acoes .btn-verde{width:100%}
+  .meses{flex-wrap:nowrap}
+  .meses .btn{flex:1;min-width:0;padding:0 10px}
+  .chao{margin-top:44px}
+  .contagem{gap:34px 14px}
+  .f{width:74px}
+  .f-d{font-size:46px}
+  .f-s{font-size:15px}
+  .f-x{font-size:14.5px}
+  .f-pag .f-x{font-size:15px;letter-spacing:0}
+  .f-o{width:36px;height:36px;font-size:19px;right:-10px;top:-22px}
+  .chao-topo .btn{width:100%}
+  .topo{padding:14px 20px}
+  .topo nav{display:none}
+  .papel{padding:24px 18px}
+  .dates-table{font-size:1rem}
+  .dates-table th,.dates-table td{padding:11px 6px}
+  .table-wrap:focus-visible{outline-offset:0}
+}
+@media (max-width:380px){.chips{grid-template-columns:minmax(0,1fr)}.contagem{gap:30px 10px}.f{width:68px}}
+
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}
+@media (forced-colors:active){
+  .cal .pag .n,.f-o,.legenda .l-pag{border:2px solid CanvasText}
+  .cal .fer{outline:2px solid CanvasText}
+}
+@media print{
+  body{background:#fff}.topo nav,.acoes,.chao-topo button,.ad-slot,.contact-section,.footer-cookies{display:none!important}
+}

@@ -10,8 +10,16 @@
 //   {{FAQ_JANEIRO_RESPOSTA}}       resposta da pergunta sobre janeiro
 //   {{ADSENSE_PUBLISHER_ID}}       de src/ads-config.js
 //   {{TURNSTILE_SITE_KEY}}         da variável de ambiente TURNSTILE_SITE_KEY
+//   {{ESTILO}}                     src/estilo.css, inline (o mesmo das páginas geradas)
+//   {{RESP_*}}, {{MES_*}}          a resposta do mês do build já escrita no HTML:
+//                                  folhinha, frase, contagem, calendário e feriados.
+//                                  Sem JavaScript (ou antes dele carregar) a pessoa
+//                                  já vê a data; src/calculator.js usa as mesmas
+//                                  funções (src/folhinha.js) quando ela troca o mês.
 
+import { readFileSync } from 'node:fs';
 import { calculateBusinessDay, firstBusinessDays, getHolidays, months } from '../src/business-days.js';
+import { answerHtml, calendarHtml, countHtml, countMonth, holidaysHtml, monthName, sheetHtml } from '../src/folhinha.js';
 import { ADSENSE } from '../src/ads-config.js';
 import { getBuildDate, monthSlug } from './build-context.mjs';
 
@@ -62,8 +70,28 @@ export function resolveTurnstileSiteKey(env = process.env) {
   return TURNSTILE_TEST_SITE_KEY;
 }
 
+// O CSS do site inteiro, para ir inline (também usado por generate-pages.mjs).
+export const readStyle = () => readFileSync(new URL('../src/estilo.css', import.meta.url), 'utf8');
+
+// A resposta do mês do build: 5º dia útil, só feriados nacionais (o padrão da calculadora).
+export function answerTokens(build) {
+  const conta = countMonth(build.year, build.month, 5);
+  return {
+    RESP_FRASE: answerHtml(conta),
+    RESP_FOLHA: sheetHtml(conta),
+    RESP_CONTAGEM: countHtml(conta),
+    RESP_CALENDARIO: calendarHtml(conta),
+    RESP_FERIADOS: holidaysHtml(conta),
+    RESP_MES_MINUSCULO: months[build.month].toLowerCase(),
+    MES_ANTERIOR: monthName(build.month - 1),
+    MES_SEGUINTE: monthName(build.month + 1),
+  };
+}
+
 export function homeTokens(build, { turnstileSiteKey = TURNSTILE_TEST_SITE_KEY } = {}) {
   return {
+    ESTILO: readStyle(),
+    ...answerTokens(build),
     ANO: String(build.year),
     ANO_SEGUINTE: String(build.year + 1),
     DATA_ATUALIZACAO: build.iso,
