@@ -33,7 +33,7 @@ const EMPRESA = {
 };
 
 // Data de vigência dos documentos jurídicos. Atualize ao alterar o conteúdo.
-const VIGENCIA = '1º de dezembro de 2026';
+const VIGENCIA = '9 de dezembro de 2026';
 
 if (!existsSync(DIST)) {
   console.error('dist/ não encontrado — rode `vite build` antes.');
