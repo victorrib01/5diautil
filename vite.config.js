@@ -1,8 +1,11 @@
 import { defineConfig } from 'vite';
 import htmlMinifierTerser from 'vite-plugin-html-minifier-terser';
+import { homeContentPlugin } from './scripts/home-content.mjs';
 
 export default defineConfig({
   plugins: [
+    // Preenche ano, tabela, perguntas e chaves públicas do index.html (roda antes do minificador).
+    homeContentPlugin(),
     htmlMinifierTerser({
       collapseWhitespace: true,
       removeComments: true,

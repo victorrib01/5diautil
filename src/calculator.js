@@ -1,4 +1,5 @@
-import { calculateBusinessDay, months, ordinals } from './business-days.js';
+import { getCarnivalTuesday, months, ordinals } from './business-days.js';
+import { answerHtml, calendarHtml, countHtml, countMonth, holidaysHtml, monthName, sheetHtml, weekdayName } from './folhinha.js';
 import { LOCAL_HOLIDAYS, UF_LIST, getLocalHolidays } from './local-holidays.js';
 
 const monthSelect = document.getElementById('monthSelect');
@@ -6,15 +7,19 @@ const yearSelect = document.getElementById('yearSelect');
 const prevBtn = document.getElementById('prevMonth');
 const nextBtn = document.getElementById('nextMonth');
 const btnToday = document.getElementById('btnToday');
-const monthNameEl = document.getElementById('monthName');
-const monthYearEl = document.getElementById('monthYear');
-const answerLabel = document.getElementById('answerLabel');
-const resultDate = document.getElementById('resultDate');
-const resultWeekday = document.getElementById('resultWeekday');
-const resultFullDate = document.getElementById('resultFullDate');
+const prevLabel = document.getElementById('prevLabel');
+const nextLabel = document.getElementById('nextLabel');
+const respFrase = document.getElementById('respFrase');
 const countdownEl = document.getElementById('countdown');
 const speakBtn = document.getElementById('speakBtn');
 const speakLabel = document.getElementById('speakLabel');
+const folha = document.getElementById('folha');
+const bloco = document.getElementById('bloco');
+const folhinhaEl = document.getElementById('folhinha');
+const contagem = document.getElementById('contagem');
+const btnContar = document.getElementById('btnContar');
+const ferMes = document.getElementById('ferMes');
+const legendaHoje = document.getElementById('legendaHoje');
 const calendarGrid = document.getElementById('calendarGrid');
 const holidaysList = document.getElementById('holidaysList');
 const chips = Array.from(document.querySelectorAll('.chip[data-target]'));
@@ -26,13 +31,23 @@ const geoSuggest = document.getElementById('geoSuggest');
 const geoSuggestText = document.getElementById('geoSuggestText');
 const geoAccept = document.getElementById('geoAccept');
 const geoDismiss = document.getElementById('geoDismiss');
+const carnivalOption = document.getElementById('carnivalOption');
+const carnivalText = document.getElementById('carnivalText');
+const carnivalToggle = document.getElementById('carnivalToggle');
+const carnivalLocalNote = document.getElementById('carnivalLocalNote');
 
 const today = new Date();
 const currentYear = today.getFullYear();
 const minYear = currentYear - 1;
 const maxYear = currentYear + 5;
 
-const STORAGE_KEYS = { uf: '5diautil_uf', capital: '5diautil_capital', geoDismissed: '5diautil_geo_dismissed' };
+const STORAGE_KEYS = {
+  uf: '5diautil_uf',
+  capital: '5diautil_capital',
+  geoDismissed: '5diautil_geo_dismissed',
+  // '1' = a empresa trabalha na terça de Carnaval (conta como dia útil)
+  carnivalWorkday: '5diautil_carnaval_util',
+};
 
 function readStorage(key) {
   try {
@@ -57,6 +72,7 @@ const state = {
   target: 5,
   uf: savedUf && LOCAL_HOLIDAYS[savedUf] ? savedUf : '',
   capital: readStorage(STORAGE_KEYS.capital) === '1',
+  carnivalWorkday: readStorage(STORAGE_KEYS.carnivalWorkday) === '1',
 };
 
 months.forEach((m, i) => monthSelect.add(new Option(m, i)));
@@ -65,8 +81,13 @@ for (let i = minYear; i <= maxYear; i++) {
 }
 UF_LIST.forEach(({ uf, name }) => ufSelect.add(new Option(`${name} (${uf})`, uf)));
 
-function capitalize(text) {
-  return text.charAt(0).toUpperCase() + text.slice(1);
+const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+const espera = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+// Configurações da conta (região e Carnaval) para um mês qualquer.
+function contaDe(year, month) {
+  const extras = state.uf ? getLocalHolidays(state.uf, state.capital, year) : [];
+  return countMonth(year, month, state.target, extras, { carnivalIsHoliday: !state.carnivalWorkday });
 }
 
 function buildCountdown(payday) {
@@ -74,74 +95,116 @@ function buildCountdown(payday) {
   const todayZero = new Date(today.getFullYear(), today.getMonth(), today.getDate());
   const diffDays = Math.round((payday - todayZero) / 86400000);
 
-  if (diffDays === 0) return { text: 'O pagamento é hoje', speech: 'O pagamento é hoje!' };
-  if (diffDays === 1) return { text: 'O pagamento é amanhã', speech: 'O pagamento é amanhã.' };
-  if (diffDays > 1 && diffDays <= 60) return { text: `Faltam ${diffDays} dias`, speech: `Faltam ${diffDays} dias.` };
+  if (diffDays === 0) return { text: 'O pagamento é hoje.', speech: 'O pagamento é hoje!' };
+  if (diffDays === 1) return { text: 'O pagamento é amanhã.', speech: 'O pagamento é amanhã.' };
+  if (diffDays > 1 && diffDays <= 60) return { text: `Faltam ${diffDays} dias.`, speech: `Faltam ${diffDays} dias.` };
   if (diffDays < 0 && state.year === today.getFullYear() && state.month === today.getMonth()) {
-    return { text: 'Este pagamento já caiu', speech: 'Este pagamento já caiu.' };
+    // Já passou: diz logo quando é o próximo, que é o que a pessoa quer saber.
+    const nextMonth = (state.month + 1) % 12;
+    const nextYear = state.month === 11 ? state.year + 1 : state.year;
+    const next = contaDe(nextYear, nextMonth).payday;
+    if (!next) return { text: 'Este pagamento já caiu.', speech: 'Este pagamento já caiu.' };
+    const quando = `${weekdayName(next)}, ${next.getDate()} de ${months[nextMonth].toLowerCase()}`;
+    return {
+      text: `Este pagamento já caiu. O próximo é ${quando}.`,
+      speech: `Este pagamento já caiu. O próximo é ${quando}.`,
+    };
   }
   return null;
 }
 
-function renderCalendar(payday, holidaysInMonth) {
-  calendarGrid.innerHTML = '';
-  const firstWeekday = new Date(state.year, state.month, 1).getDay();
-  const daysInMonth = new Date(state.year, state.month + 1, 0).getDate();
-  const holidayDays = new Set(holidaysInMonth.map((h) => h.d));
-
-  for (let i = 0; i < firstWeekday; i++) {
-    calendarGrid.appendChild(document.createElement('div'));
-  }
-
-  for (let d = 1; d <= daysInMonth; d++) {
-    const cell = document.createElement('div');
-    cell.className = 'cal-cell';
-    cell.textContent = d;
-
-    const weekday = new Date(state.year, state.month, d).getDay();
-    if (weekday === 0 || weekday === 6) cell.classList.add('weekend');
-    if (holidayDays.has(d)) cell.classList.add('holiday');
-    if (payday && d === payday.getDate()) cell.classList.add('payday');
-    if (state.year === today.getFullYear() && state.month === today.getMonth() && d === today.getDate()) {
-      cell.classList.add('today');
-    }
-    calendarGrid.appendChild(cell);
-  }
-}
-
-function renderHolidays(holidaysInMonth) {
-  holidaysList.innerHTML = '';
-  if (holidaysInMonth.length === 0) {
-    const p = document.createElement('p');
-    p.className = 'no-holidays';
-    p.textContent = 'Este mês não tem feriado nacional.';
-    holidaysList.appendChild(p);
-    return;
-  }
-  holidaysInMonth
-    .slice()
-    .sort((a, b) => a.d - b.d)
-    .forEach((h) => {
-      const item = document.createElement('div');
-      item.className = 'holiday-item';
-      const name = document.createElement('span');
-      name.textContent = h.scope ? `${h.name} (${h.scope})` : h.name;
-      const date = document.createElement('span');
-      date.className = 'holiday-date';
-      date.textContent = `${String(h.d).padStart(2, '0')}/${String(h.m + 1).padStart(2, '0')}`;
-      item.append(name, date);
-      holidaysList.appendChild(item);
-    });
-}
-
 function buildSpeech(payday, countdown) {
-  const monthName = months[state.month];
-  if (!payday) return `Não foi possível calcular o ${ordinals[state.target]} dia útil de ${monthName}.`;
-  const weekday = payday.toLocaleDateString('pt-BR', { weekday: 'long' });
+  const monthLower = months[state.month].toLowerCase();
+  if (!payday) return `Não foi possível calcular o ${ordinals[state.target]} dia útil de ${monthLower}.`;
+  const weekday = weekdayName(payday);
   const base = state.target === 5
-    ? `O pagamento de ${monthName} de ${state.year} cai na ${weekday}, dia ${payday.getDate()}.`
-    : `O ${ordinals[state.target]} dia útil de ${monthName} de ${state.year} é ${weekday}, dia ${payday.getDate()}.`;
+    ? `O pagamento de ${monthLower} de ${state.year} cai na ${weekday}, dia ${payday.getDate()}.`
+    : `O ${ordinals[state.target]} dia útil de ${monthLower} de ${state.year} é ${weekday}, dia ${payday.getDate()}.`;
   return countdown ? `${base} ${countdown.speech}` : base;
+}
+
+// Só troca o HTML quando muda de verdade: o build já deixa a resposta escrita,
+// e reescrever igual faria o leitor de tela repetir tudo ao abrir a página.
+const htmlAtual = new WeakMap();
+const molde = document.createElement('template');
+function setHtml(el, html) {
+  if (htmlAtual.get(el) === html) return;
+  htmlAtual.set(el, html);
+  molde.innerHTML = html;
+  if (el.innerHTML !== molde.innerHTML) el.innerHTML = html;
+}
+
+// ===== A folhinha =====
+
+let folhaVersao = 0; // cancela a contagem animada quando a pessoa troca o mês
+
+// Troca a folha de cima. direction > 0: arranca a atual (próximo mês);
+// direction < 0: a folha anterior volta para o bloco.
+function trocarFolha(html, direction = 0, classes = 'folha') {
+  const animate = direction !== 0 && !reduceMotion.matches && folha.childElementCount > 0;
+  if (animate && direction > 0) arrancarFolha();
+  folha.className = classes;
+  setHtml(folha, html);
+  if (animate && direction < 0) {
+    folha.classList.remove('folha-desce');
+    void folha.offsetWidth; // reinicia a animação
+    folha.classList.add('folha-desce');
+  }
+}
+
+function arrancarFolha() {
+  const clone = folha.cloneNode(true);
+  clone.removeAttribute('id');
+  clone.classList.add('folha-voa');
+  clone.style.top = `${folha.offsetTop}px`;
+  bloco.appendChild(clone);
+  const remove = () => clone.remove();
+  clone.addEventListener('animationend', remove, { once: true });
+  setTimeout(remove, 1200);
+}
+
+const WEEKDAYS_SHEET = ['DOMINGO', 'SEGUNDA', 'TERÇA', 'QUARTA', 'QUINTA', 'SEXTA', 'SÁBADO'];
+
+// Folha de um dia qualquer, usada na contagem folha por folha.
+function folhaDoDia(conta, day) {
+  const semana = WEEKDAYS_SHEET[day.wd] + (day.wd >= 1 && day.wd <= 5 ? '-FEIRA' : '');
+  const tag = day.counts ? `${day.order}º DIA ÚTIL` : day.reason === 'feriado' ? 'FERIADO · NÃO CONTA' : 'NÃO CONTA';
+  return `<div class="folha-mes"><span>${months[conta.month].toUpperCase()}</span><span>${conta.year}</span></div>`
+    + `<div class="folha-dia">${day.d}</div><div class="folha-semana">${semana}</div><div class="folha-tag">${tag}</div>`;
+}
+
+let ultimaConta = null;
+
+// A brincadeira: arranca as folhas do dia 1 até o pagamento, uma por uma,
+// e cada folha arrancada cai no chão, na lista da contagem.
+async function contarFolhaPorFolha() {
+  const conta = ultimaConta;
+  if (!conta || !conta.days.length) return;
+  const minha = ++folhaVersao;
+  btnContar.disabled = true;
+  const rect = folhinhaEl.getBoundingClientRect();
+  if (rect.top < 0 || rect.bottom > window.innerHeight) {
+    folhinhaEl.scrollIntoView({ behavior: reduceMotion.matches ? 'auto' : 'smooth', block: 'center' });
+    await espera(reduceMotion.matches ? 0 : 450);
+  }
+  const itens = Array.from(new DOMParser().parseFromString(`<ol>${countHtml(conta)}</ol>`, 'text/html').querySelectorAll('li'));
+  const passo = Math.max(280, Math.min(650, Math.round(5200 / conta.days.length)));
+  contagem.innerHTML = '';
+  htmlAtual.delete(contagem);
+  for (let i = 0; i < conta.days.length; i++) {
+    if (minha !== folhaVersao) return;
+    const day = conta.days[i];
+    const ultimo = i === conta.days.length - 1;
+    trocarFolha(ultimo ? sheetHtml(conta) : folhaDoDia(conta, day), i === 0 ? 0 : 1,
+      ultimo ? 'folha' : `folha de-dia${day.counts ? '' : ' nao'}`);
+    const item = document.importNode(itens[i], true);
+    if (!reduceMotion.matches) item.classList.add('entra');
+    contagem.appendChild(item);
+    await espera(ultimo ? 0 : passo);
+  }
+  if (minha !== folhaVersao) return;
+  htmlAtual.set(contagem, countHtml(conta));
+  btnContar.disabled = false;
 }
 
 let currentSpeech = '';
@@ -156,53 +219,78 @@ function syncRegionUI() {
   capitalToggle.setAttribute('aria-pressed', String(hasCapital && state.capital));
 }
 
-function render() {
-  const extras = state.uf ? getLocalHolidays(state.uf, state.capital, state.year) : [];
-  const result = calculateBusinessDay(state.year, state.month, state.target, extras);
-  const payday = result.date;
-  const monthName = months[state.month];
+const pad2 = (n) => String(n).padStart(2, '0');
+
+// Opção da terça de Carnaval: só aparece nos meses que têm o Carnaval.
+// Devolve true quando a terça está de fato sendo contada como dia útil.
+function renderCarnivalOption(holidaysInMonth) {
+  const carnival = getCarnivalTuesday(state.year);
+  const inMonth = carnival.getMonth() === state.month;
+  carnivalOption.classList.toggle('hidden', !inMonth);
+  if (!inMonth) return false;
+
+  const when = `${pad2(carnival.getDate())}/${pad2(carnival.getMonth() + 1)}`;
+  carnivalText.textContent = state.carnivalWorkday
+    ? `A terça de Carnaval (${when}) é ponto facultativo. Você escolheu contar esse dia como dia útil.`
+    : `A terça de Carnaval (${when}) é ponto facultativo: cada empresa decide se abre. Por padrão, o cálculo trata esse dia como feriado.`;
+  carnivalToggle.setAttribute('aria-pressed', String(state.carnivalWorkday));
+
+  // Onde a terça é feriado por lei local, ela continua fora da conta.
+  const localCarnival = state.carnivalWorkday
+    && holidaysInMonth.find((h) => h.scope && h.d === carnival.getDate() && h.m === carnival.getMonth());
+  carnivalLocalNote.textContent = localCarnival
+    ? `Mas a terça de Carnaval é feriado ${localCarnival.scope} na região escolhida, então continua fora da conta.`
+    : '';
+  carnivalLocalNote.classList.toggle('hidden', !localCarnival);
+  return state.carnivalWorkday && !localCarnival;
+}
+
+function render(direction = 0) {
+  const conta = contaDe(state.year, state.month);
+  ultimaConta = conta;
+  const { payday } = conta;
+  const isCurrentMonth = state.year === today.getFullYear() && state.month === today.getMonth();
+
+  // Trocar o mês interrompe a contagem folha por folha, se estiver rodando.
+  folhaVersao++;
+  btnContar.disabled = false;
 
   monthSelect.value = state.month;
   yearSelect.value = state.year;
-  monthNameEl.textContent = monthName;
-  monthYearEl.textContent = state.year;
-
+  prevLabel.textContent = monthName(state.month - 1);
+  nextLabel.textContent = monthName(state.month + 1);
   prevBtn.disabled = state.year === minYear && state.month === 0;
   nextBtn.disabled = state.year === maxYear && state.month === 11;
-
-  const isCurrentMonth = state.year === today.getFullYear() && state.month === today.getMonth();
   btnToday.classList.toggle('hidden', isCurrentMonth);
+  legendaHoje.classList.toggle('hidden', !isCurrentMonth);
 
-  answerLabel.textContent = state.target === 5
-    ? `O pagamento de ${monthName.toLowerCase()} cai no dia:`
-    : `O ${state.target}º dia útil de ${monthName.toLowerCase()} é o dia:`;
-
-  if (payday) {
-    resultDate.textContent = payday.getDate();
-    resultWeekday.textContent = capitalize(payday.toLocaleDateString('pt-BR', { weekday: 'long' }));
-    resultFullDate.textContent = payday.toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' });
-  } else {
-    resultDate.textContent = '--';
-    resultWeekday.textContent = 'Data inválida';
-    resultFullDate.textContent = '';
-  }
+  trocarFolha(sheetHtml(conta), direction);
+  setHtml(respFrase, answerHtml(conta));
 
   const countdown = buildCountdown(payday);
   countdownEl.classList.toggle('hidden', !countdown);
   countdownEl.textContent = countdown ? countdown.text : '';
 
+  const carnivalCounted = renderCarnivalOption(conta.holidays);
+
+  // Lembra no resultado o que muda a conta em relação ao padrão.
+  const notes = [];
   const regionEntry = LOCAL_HOLIDAYS[state.uf];
   if (regionEntry) {
-    localNote.textContent = state.capital && regionEntry.capitalHolidays.length
-      ? `Incluindo feriados de ${regionEntry.name} e de ${regionEntry.capital}`
-      : `Incluindo feriados estaduais de ${regionEntry.name}`;
+    notes.push(state.capital && regionEntry.capitalHolidays.length
+      ? `Incluindo os feriados de ${regionEntry.name} e de ${regionEntry.capital}.`
+      : `Incluindo os feriados estaduais de ${regionEntry.name}.`);
   }
-  localNote.classList.toggle('hidden', !regionEntry);
+  if (carnivalCounted) notes.push('Terça de Carnaval contada como dia útil.');
+  localNote.textContent = notes.join(' ');
+  localNote.classList.toggle('hidden', notes.length === 0);
 
   currentSpeech = buildSpeech(payday, countdown);
 
-  renderCalendar(payday, result.holidaysInMonth);
-  renderHolidays(result.holidaysInMonth);
+  setHtml(contagem, countHtml(conta));
+  setHtml(calendarGrid, calendarHtml(conta, isCurrentMonth ? today.getDate() : null));
+  setHtml(holidaysList, holidaysHtml(conta));
+  ferMes.textContent = months[state.month].toLowerCase();
 }
 
 function changeMonth(delta) {
@@ -218,26 +306,33 @@ function changeMonth(delta) {
   if (year < minYear || year > maxYear) return;
   state.month = month;
   state.year = year;
-  render();
+  render(delta);
 }
 
 prevBtn.addEventListener('click', () => changeMonth(-1));
 nextBtn.addEventListener('click', () => changeMonth(1));
 
 btnToday.addEventListener('click', () => {
+  const direction = Math.sign((today.getFullYear() - state.year) * 12 + today.getMonth() - state.month);
   state.month = today.getMonth();
   state.year = today.getFullYear();
-  render();
+  render(direction);
 });
 
+btnContar.addEventListener('click', contarFolhaPorFolha);
+
 monthSelect.addEventListener('change', () => {
-  state.month = parseInt(monthSelect.value, 10);
-  render();
+  const month = parseInt(monthSelect.value, 10);
+  const direction = Math.sign(month - state.month);
+  state.month = month;
+  render(direction);
 });
 
 yearSelect.addEventListener('change', () => {
-  state.year = parseInt(yearSelect.value, 10);
-  render();
+  const year = parseInt(yearSelect.value, 10);
+  const direction = Math.sign(year - state.year);
+  state.year = year;
+  render(direction);
 });
 
 chips.forEach((chip) => {
@@ -261,6 +356,12 @@ ufSelect.addEventListener('change', () => {
   writeStorage(STORAGE_KEYS.capital, '0');
   hideGeoSuggest();
   syncRegionUI();
+  render();
+});
+
+carnivalToggle.addEventListener('click', () => {
+  state.carnivalWorkday = !state.carnivalWorkday;
+  writeStorage(STORAGE_KEYS.carnivalWorkday, state.carnivalWorkday ? '1' : '0');
   render();
 });
 
@@ -330,6 +431,19 @@ if ('speechSynthesis' in window) {
   speakBtn.classList.add('hidden');
 }
 
+// A tabela anual vem pronta do build com o mês do build em destaque. Aqui o
+// destaque passa para o mês de quem está vendo, caso o último build seja de
+// outro mês; se esse mês estiver na tabela do ano seguinte, ela já abre.
+function highlightCurrentMonthRow() {
+  const key = `${today.getFullYear()}-${pad2(today.getMonth() + 1)}`;
+  const rows = document.querySelectorAll('.dates-table tr[data-mes]');
+  rows.forEach((row) => row.classList.toggle('is-current', row.dataset.mes === key));
+  const current = document.querySelector(`.dates-table tr[data-mes="${key}"]`);
+  const details = current?.closest('details');
+  if (details) details.open = true;
+}
+
 syncRegionUI();
 render();
+highlightCurrentMonthRow();
 initGeoSuggest();

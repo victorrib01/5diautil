@@ -9,7 +9,14 @@
 // - Pesquisa verificada em fontes oficiais (leis, assembleias, prefeituras,
 //   tribunais) em julho/2026. Leis citadas nos comentários de cada UF.
 
-import { getEasterDate, getHolidays } from './business-days.js';
+import { getCarnivalTuesday, getEasterDate, getHolidays } from './business-days.js';
+
+// Terça de Carnaval como feriado de lei local. Enquanto o Carnaval nacional
+// conta como feriado, o merge em business-days.js deduplica pela data.
+const carnivalHoliday = (year, scope) => {
+  const date = getCarnivalTuesday(year);
+  return { d: date.getDate(), m: date.getMonth(), name: 'Carnaval', scope };
+};
 
 export const LOCAL_HOLIDAYS = {
   AC: {
@@ -43,7 +50,8 @@ export const LOCAL_HOLIDAYS = {
   AM: {
     // Estaduais: 5/9 (lei de 1977) e 8/12 (padroeira do AM). Manaus: 24/10
     // (Lei Orgânica art. 437). A terça de Carnaval é feriado municipal em Manaus
-    // (Lei 448/1998), mas coincide com a data que o site já conta nacionalmente.
+    // (Lei 448/1998) — está em MOVABLE_LOCAL, para continuar feriado quando o
+    // usuário escolhe contar o Carnaval nacional como dia útil.
     name: 'Amazonas',
     capital: 'Manaus',
     state: [
@@ -209,8 +217,9 @@ export const LOCAL_HOLIDAYS = {
   },
   RJ: {
     // Estadual: 23/4 São Jorge (Lei 5.198/2008). A terça de Carnaval também é
-    // feriado estadual (Lei 5.243/2008), mas coincide com a data que o site já
-    // conta nacionalmente. 20/11 virou nacional. Rio: Lei municipal 1.271/1988.
+    // feriado estadual (Lei 5.243/2008) — está em MOVABLE_LOCAL, para continuar
+    // feriado quando o usuário escolhe contar o Carnaval nacional como dia útil.
+    // 20/11 virou nacional. Rio: Lei municipal 1.271/1988.
     name: 'Rio de Janeiro',
     capital: 'Rio de Janeiro',
     state: [{ d: 23, m: 3, name: 'São Jorge' }],
@@ -366,6 +375,10 @@ export const MOVABLE_LOCAL = {
     penha.setDate(easter.getDate() + 8);
     return [{ d: penha.getDate(), m: penha.getMonth(), name: 'Nossa Senhora da Penha', scope: 'estadual' }];
   },
+  // AM: terça de Carnaval é feriado municipal em Manaus (Lei 448/1998).
+  AM: (year) => [carnivalHoliday(year, 'municipal')],
+  // RJ: terça de Carnaval é feriado estadual (Lei 5.243/2008).
+  RJ: (year) => [carnivalHoliday(year, 'estadual')],
 };
 
 // Lista de UFs disponíveis para o seletor, em ordem alfabética de nome.
