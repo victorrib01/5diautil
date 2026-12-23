@@ -35,7 +35,10 @@ const EMPRESA = {
 };
 
 // Data de vigência dos documentos jurídicos. Atualize ao alterar o conteúdo.
-const VIGENCIA = '9 de dezembro de 2026';
+const VIGENCIA = '23 de dezembro de 2026';
+
+// Visitas: Cloudflare Web Analytics, sem cookies. O mesmo código está no index.html.
+const MEDIDOR = `<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "5be91462e45a49e3b1fb75621fce2eb2"}'></script>`;
 
 if (!existsSync(DIST)) {
   console.error('dist/ não encontrado — rode `vite build` antes.');
@@ -363,6 +366,7 @@ function renderPage(page, index) {
     ${FOOTER}
     ${ouvirScript(fala)}
     ${ADS_SCRIPT}
+    ${MEDIDOR}
   </body>
 </html>
 `;
@@ -399,6 +403,7 @@ function renderLegalPage({ slug, title, description, h1, bodyHtml }) {
     </main>
     ${FOOTER}
     ${ADS_SCRIPT}
+    ${MEDIDOR}
   </body>
 </html>
 `;
@@ -450,7 +455,7 @@ const PRIVACIDADE = `
         <p>Alguns fornecedores tratam dados fora do Brasil. Nos termos do art. 33 da LGPD, informamos quais são:</p>
         <ul>
           <li><strong>Vercel</strong> (Estados Unidos) — hospedagem do site e medição de audiência.</li>
-          <li><strong>Cloudflare</strong> (Estados Unidos) — verificação antibot do formulário.</li>
+          <li><strong>Cloudflare</strong> (Estados Unidos) — verificação antibot do formulário e medição de audiência.</li>
           <li><strong>Telegram</strong> (fora do Brasil) — as mensagens enviadas pelo formulário de contato, com o nome e o e-mail que você tenha preenchido, são entregues por esse aplicativo.</li>
           <li><strong>Google</strong> (Estados Unidos) — exibição e medição dos anúncios.</li>
         </ul>
