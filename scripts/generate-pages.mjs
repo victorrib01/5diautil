@@ -12,6 +12,7 @@ import { calculateBusinessDay, firstBusinessDays, getCarnivalTuesday, months } f
 import { ADSENSE, ADSENSE_PLACEHOLDER_ID } from '../src/ads-config.js';
 import { getBuildDate, monthSlug, yearsToPublish } from './build-context.mjs';
 import { readStyle } from './home-content.mjs';
+import { holidayFaqAnswer } from './page-text.mjs';
 import { answerHtml, calendarHtml, countHtml, countMonth, holidaysHtml as holidaysListHtml, sheetHtml, weekdayName } from '../src/folhinha.js';
 
 const BUILD = getBuildDate();
@@ -163,8 +164,6 @@ function renderPage(page, index) {
       : ` A terça de Carnaval (${quando}) é ponto facultativo e aqui conta como feriado, mas isso não muda o 5º dia útil deste mês.`;
   }
 
-  const holidayNames = holidays.map((h) => `${h.name} (${pad2(h.d)}/${pad2(h.m + 1)})`).join(', ');
-
   const faq = [
     {
       q: `Quando cai o 5º dia útil de ${monthLower} de ${year}?`,
@@ -176,9 +175,7 @@ function renderPage(page, index) {
     },
     {
       q: `${monthName} de ${year} tem feriado?`,
-      a: holidays.length
-        ? `Sim. Feriados nacionais em ${monthLower} de ${year}: ${holidayNames}.`
-        : `Não. ${monthName} de ${year} não tem feriado nacional, então os dias úteis seguem apenas o calendário de segunda a sexta-feira.`,
+      a: holidayFaqAnswer(holidays, { monthName, monthLower, year }),
     },
     {
       q: 'Feriados estaduais ou municipais mudam essa data?',

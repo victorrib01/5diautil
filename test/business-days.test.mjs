@@ -147,3 +147,83 @@ test('com o Carnaval nacional ligado, o feriado local não duplica nem troca o n
   assert.equal(carnaval.length, 1);
   assert.equal(carnaval[0].name, 'Carnaval (Facultativo)');
 });
+
+// ===== Virada para 2027 (revisão de 28/12/2026) =====
+// Datas conferidas à mão no calendário de 2027 e 2028, não copiadas da função.
+
+test('feriados nacionais de 2027: todas as datas', () => {
+  const list = getHolidays(2027)
+    .map((h) => `${String(h.d).padStart(2, '0')}/${String(h.m + 1).padStart(2, '0')} ${h.name}`)
+    .sort((a, b) => a.slice(3, 5) - b.slice(3, 5) || a.slice(0, 2) - b.slice(0, 2));
+  assert.deepEqual(list, [
+    '01/01 Confraternização Universal',
+    '09/02 Carnaval (Facultativo)',
+    '26/03 Sexta-feira Santa',
+    '21/04 Tiradentes',
+    '01/05 Dia do Trabalho',
+    '27/05 Corpus Christi',
+    '07/09 Independência do Brasil',
+    '12/10 Nossa Sra. Aparecida',
+    '02/11 Finados',
+    '15/11 Proclamação da República',
+    '20/11 Dia da Consciência Negra',
+    '25/12 Natal',
+  ]);
+});
+
+test('2027: os móveis caem nos dias da semana certos a partir da Páscoa (28/03, domingo)', () => {
+  const easter = getEasterDate(2027);
+  assert.equal(ymd(easter), '2027-03-28');
+  assert.equal(easter.getDay(), 0);
+  const at = (name) => {
+    const h = getHolidays(2027).find((x) => x.name === name);
+    return new Date(2027, h.m, h.d);
+  };
+  assert.equal(at('Carnaval (Facultativo)').getDay(), 2); // terça, 47 dias antes
+  assert.equal(at('Sexta-feira Santa').getDay(), 5);
+  assert.equal(at('Corpus Christi').getDay(), 4); // quinta, 60 dias depois
+});
+
+test('a segunda de Carnaval (08/02/2027) é ponto facultativo e conta como dia útil', () => {
+  // Fevereiro/2027: 1 a 5 (seg a sex), 8 (segunda de Carnaval), 9 (terça de Carnaval), 10…
+  assert.deepEqual(firstBusinessDays(2027, 1, 7), [1, 2, 3, 4, 5, 8, 10]);
+  // Com a terça contando como útil, ela entra na sequência
+  assert.deepEqual(firstBusinessDays(2027, 1, 7, [], { carnivalIsHoliday: false }), [1, 2, 3, 4, 5, 8, 9]);
+  // O 5º dia útil de fevereiro vem antes do Carnaval nos dois casos
+  assert.equal(ymd(calculateBusinessDay(2027, 1, 5).date), '2027-02-05');
+  assert.equal(ymd(calculateBusinessDay(2027, 1, 5, [], { carnivalIsHoliday: false }).date), '2027-02-05');
+});
+
+test('cinco primeiros dias úteis de cada mês de 2027', () => {
+  const expected = [
+    [4, 5, 6, 7, 8], // jan: 1º é feriado (sexta), 2 e 3 fim de semana
+    [1, 2, 3, 4, 5], // fev
+    [1, 2, 3, 4, 5], // mar: Sexta-feira Santa só no dia 26
+    [1, 2, 5, 6, 7], // abr: começa na quinta
+    [3, 4, 5, 6, 7], // mai: 1º de maio cai no sábado
+    [1, 2, 3, 4, 7], // jun: Corpus Christi foi em 27/05
+    [1, 2, 5, 6, 7], // jul
+    [2, 3, 4, 5, 6], // ago: 1º é domingo
+    [1, 2, 3, 6, 8], // set: 7 de setembro numa terça
+    [1, 4, 5, 6, 7], // out
+    [1, 3, 4, 5, 8], // nov: Finados numa terça
+    [1, 2, 3, 6, 7], // dez
+  ];
+  expected.forEach((days, month) => {
+    assert.deepEqual(firstBusinessDays(2027, month, 5), days, `${month + 1}/2027`);
+  });
+});
+
+test('5º dia útil de cada mês de 2028', () => {
+  // 2028 é bissexto: Páscoa 16/04, terça de Carnaval 29/02, Sexta-feira Santa 14/04,
+  // Corpus Christi 15/06. Novembro: 1, (2 Finados), 3, 6, 7, 8.
+  const byName = Object.fromEntries(getHolidays(2028).map((h) => [h.name, `${h.d}/${h.m + 1}`]));
+  assert.equal(byName['Carnaval (Facultativo)'], '29/2');
+  assert.equal(byName['Sexta-feira Santa'], '14/4');
+  assert.equal(byName['Corpus Christi'], '15/6');
+  const expected = ['07/01', '07/02', '07/03', '07/04', '08/05', '07/06', '07/07', '07/08', '08/09', '06/10', '08/11', '07/12'];
+  expected.forEach((dm, month) => {
+    const { date } = calculateBusinessDay(2028, month, 5);
+    assert.equal(`${String(date.getDate()).padStart(2, '0')}/${String(date.getMonth() + 1).padStart(2, '0')}`, dm, `${month + 1}/2028`);
+  });
+});
